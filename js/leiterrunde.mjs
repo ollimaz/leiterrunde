@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import { renderChart, lrPageHeader, lrSection, lrFigures, badge as sharedBadge, h, appUrl, formatDate, l10n, lrLocale, BADGE_LABELS, toast, icon, skeleton, emptyState, setupMobileNav, enhanceTables, viewState, saveScroll, restoreScroll, persistForm, menuButton, listView, field, checkField, formActions } from './lr-common.mjs';
+import { renderChart, lrPageHeader, lrSection, lrFigures, badge as sharedBadge, h, appUrl, formatDate, l10n, lrLocale, BADGE_LABELS, toast, icon, skeleton, emptyState, setupMobileNav, enhanceTables, viewState, saveScroll, restoreScroll, persistForm, menuButton, listView, field, checkField, formActions, itemCard, leadCell } from './lr-common.mjs';
 const lh = h;
 const { t: _t, n: _n } = l10n('leiterrunde');
 const API = OC.generateUrl('/apps/leiterrunde/api');
@@ -65,6 +65,7 @@ const routes = {
 	'#/adressen': viewAdressen,
 	'#/geburtstage': viewGeburtstage,
 	'#/dokumente': viewDokumente,
+	'#/dokument-neu': viewDokumentNeu,
 	'#/meine': viewMeine,
 	'#/uebersicht': viewUebersicht,
 };
@@ -126,7 +127,7 @@ async function viewPersonStatuses() {
 			const locked = d.key === 'aktiv' || d.key === 'ehemalig';
 			const preview = previewOf(d);
 			const refresh = () => { preview.className = 'lr-badge ' + d.color; preview.textContent = d.label || BADGE_LABELS[d.key] || d.key || '?'; refreshFlow(); };
-			rows.append(h('div', { class: 'lr-search', style: 'gap:8px; align-items:center' },
+			rows.append(h('div', { class: 'lr-item' },
 				h('button', { class: 'lr-btn quiet', 'aria-label': _t('Move up'), disabled: i === 0 || undefined, onclick: () => move(i, -1) }, '↑'),
 				h('button', { class: 'lr-btn quiet', 'aria-label': _t('Move down'), disabled: i === defs.length - 1 || undefined, onclick: () => move(i, 1) }, '↓'),
 				h('input', { value: d.key, 'aria-label': _t('Key'), disabled: locked || undefined, style: 'width:150px', oninput: e => { d.key = e.target.value; refresh(); } }),
@@ -165,7 +166,7 @@ async function viewPersonColumns() {
 		fields.forEach(f => {
 			const label = h('input', { value: f.label, maxlength: 100, 'aria-label': _t('Column name'), oninput: e => { f.label = e.target.value; } });
 			const options = h('input', { value: (f.options || []).join(', '), placeholder: _t('Options separated by commas'), oninput: e => { f.options = e.target.value.split(',').map(s => s.trim()).filter(Boolean); } });
-			rows.append(h('div', { class: 'lr-search' }, label, h('span', {}, f.key),
+			rows.append(h('div', { class: 'lr-item' }, label, h('code', { class: 'lr-muted' }, f.key),
 				h('select', { onchange: e => { f.type = e.target.value; render(); } }, ...['text', 'select'].map(type => h('option', { value: type, selected: f.type === type }, type === 'text' ? _t('Text') : _t('Select')))),
 				f.type === 'select' ? options : null));
 		});
@@ -311,16 +312,18 @@ async function viewPersonDetail(id) {
 		...rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, String(v))]));
 	const actions = [];
 	if (ME.caps['persons.write']) actions.push(h('button', { class: 'lr-btn', onclick: () => viewPersonForm(p) }, _t('Edit')));
-	if (p.status !== 'ehemalig' && ME.caps['persons.write']) actions.push(h('button', { class: 'lr-btn quiet', onclick: async () => {
+	const menu = [];
+	if (p.status !== 'ehemalig' && ME.caps['persons.write']) menu.push({ label: _t('Archive'), onclick: async () => {
 		if (!confirm(_t('Archive {name}? The person is kept with status “ehemalig” and can be restored by editing.', { name: p.first_name + ' ' + p.last_name }))) return;
 		try { await api('/persons/' + id, { method: 'PUT', json: { status: 'ehemalig' } }); toast(_t('Archived'), false); go('#/adressen'); }
 		catch (e) { toast(e.message); }
-	} }, _t('Archive')));
-	if (p.status === 'ehemalig' && ME.caps['persons.delete']) actions.push(h('button', { class: 'lr-btn quiet', onclick: async () => {
+	} });
+	if (p.status === 'ehemalig' && ME.caps['persons.delete']) menu.push({ label: _t('Delete'), danger: true, onclick: async () => {
 		if (!confirm(_t('Permanently delete {name}? Linked records (finances, events, trainings) lose their person reference. This cannot be undone.', { name: p.first_name + ' ' + p.last_name }))) return;
 		try { await api('/persons/' + id, { method: 'DELETE' }); toast(_t('Deleted'), false); go('#/adressen'); }
 		catch (e) { toast(e.message); }
-	} }, _t('Delete')));
+	} });
+	if (menu.length) actions.push(menuButton(_t('Actions'), menu));
 	const nodes = [lrPageHeader({ kicker: _t('Leiterrunde · People'), title: p.first_name + ' ' + p.last_name, actions }), statusFlow(p.status), grid];
 	// Schulungsstatus (Modul-App, wenn aktiviert)
 	try {
@@ -499,12 +502,12 @@ async function viewGeburtstage() {
 		const rows = await api('/persons/birthdays?days=' + (days.value || 30));
 		list.textContent = '';
 		list.append(rows.length
-			? h('table', { class: 'lr-table' },
-				h('thead', {}, h('tr', {}, h('th', {}, _t('Date')), h('th', {}, _t('Name')), h('th', {}, _t('Age')))),
-				h('tbody', {}, ...rows.map(r => h('tr', {},
-					h('td', {}, r.date),
-					h('td', {}, h('a', { href: '#/adressen/' + r.person_id }, r.last_name + ', ' + r.first_name)),
-					h('td', {}, _t('turns {age}', { age: r.age }))))))
+			? h('div', { class: 'lr-cardsgrid' }, ...rows.map(r => itemCard({
+				title: r.last_name + ', ' + r.first_name,
+				href: '#/adressen/' + r.person_id,
+				trailing: h('span', { class: 'lr-badge info' }, _t('turns {age}', { age: r.age })),
+				meta: r.date,
+			})))
 			: emptyState(_t('No birthdays in this period.')));
 	};
 	days.addEventListener('change', reload);
@@ -537,8 +540,6 @@ function factsGrid(p) {
 	return h('dl', { class: 'lr-facts' },
 		...rows.filter(r => r[1] !== null && r[1] !== undefined && r[1] !== '').flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, String(v))]));
 }
-
-const docMethodLabel = (r) => r.method === 'upload' ? _t('Uploaded file') : (r.method === 'draw' ? _t('Drawn signature') : (r.method === 'accept' ? _t('Confirmed') : '–'));
 
 /** Hidden file input posting a signed artifact for the request. */
 function docReqFileUp(r, refresh) {
@@ -580,23 +581,12 @@ function docReqMenu(r, canManage, fileUp, refresh) {
 	]);
 }
 
-/** One request row: firstCell(r) renders the lead cell (person or document). */
-function docReqRow(r, firstCell, canManage, refresh) {
-	const docId = r.document_id;
-	const fileUp = docReqFileUp(r, refresh);
-	return h('tr', {},
-		firstCell(r),
-		h('td', {}, r.status === 'signed' ? h('span', { class: 'lr-badge ok' }, _t('Signed')) : h('span', { class: 'lr-badge info' }, _t('Pending'))),
-		h('td', {}, r.signed_at ? new Date(r.signed_at * 1000).toLocaleDateString(lrLocale()) : '–'),
-		h('td', {}, docMethodLabel(r), r.signed_by ? h('span', { class: 'lr-muted lr-small' }, ' · ' + r.signed_by) : null),
-		h('td', {},
-			r.signature_text ? h('em', {}, r.signature_text) : null,
-			r.file_id ? h('a', { href: OC.generateUrl('/apps/leiterrunde/api/documents/' + docId + '/requests/' + r.id + '/file'), target: '_blank' }, _t('Open signature')) : (!r.signature_text ? '–' : null)),
-		h('td', {}, fileUp, docReqMenu(r, canManage, fileUp, refresh)));
-}
-
-/** Compact card for a request — used on the person page instead of a table row. */
-function docReqCard(r, canManage, refresh) {
+/**
+ * Compact card for a request — the sign-request look (person page + document
+ * detail). `lead` overrides the doc title (e.g. the person's name on the
+ * document page) and hides the document link.
+ */
+function docReqCard(r, canManage, refresh, lead = null) {
 	const fileUp = docReqFileUp(r, refresh);
 	const meta = [];
 	if (r.status === 'signed') {
@@ -607,8 +597,8 @@ function docReqCard(r, canManage, refresh) {
 	}
 	return h('div', { class: 'lr-docreq' }, fileUp,
 		h('div', { class: 'lr-docreq-head' },
-			h('span', { class: 'lr-docreq-title' }, r.title, r.required ? ' ' : '', r.required ? h('span', { class: 'lr-badge warn' }, _t('Required')) : null,
-				r.doc_has_file ? [' · ', h('a', { href: OC.generateUrl('/apps/leiterrunde/api/documents/' + r.document_id + '/file'), target: '_blank' }, _t('Open'))] : null),
+			h('span', { class: 'lr-docreq-title' }, lead || r.title, r.required ? ' ' : '', r.required ? h('span', { class: 'lr-badge warn' }, _t('Required')) : null,
+				!lead && r.doc_has_file ? [' · ', h('a', { href: OC.generateUrl('/apps/leiterrunde/api/documents/' + r.document_id + '/file'), target: '_blank' }, _t('Open'))] : null),
 			h('span', { class: 'lr-docreq-acts' },
 				r.status === 'signed' ? h('span', { class: 'lr-badge ok' }, _t('Signed')) : h('span', { class: 'lr-badge info' }, _t('Pending')),
 				docReqMenu(r, canManage, fileUp, refresh))),
@@ -757,7 +747,8 @@ async function viewDokumente() {
 	const canManage = !!ME.caps['documents.manage'];
 	const docs = await api('/documents');
 	const targetOpts = canManage ? await api('/documents/targets').catch(() => null) : null;
-	const nodes = [lrPageHeader({ title: _t('Required documents'), lede: _t('Documents people must acknowledge or sign, e.g. privacy form or terms of use.') })];
+	const nodes = [lrPageHeader({ title: _t('Required documents'), lede: _t('Documents people must acknowledge or sign, e.g. privacy form or terms of use.'),
+		actions: canManage ? [h('button', { class: 'lr-btn secondary', onclick: () => go('#/dokument-neu') }, _t('New document'))] : [] })];
 
 	const ruleSummary = (t, opts) => {
 		const parts = [];
@@ -774,19 +765,23 @@ async function viewDokumente() {
 			{ key: 'title', label: _t('Title'), value: d => d.title },
 			{ key: 'signed', label: _t('Signed'), value: d => d.signed, dirs: [-1, 1], labelDesc: _t('Signed (asc)') },
 		],
-		headers: [_t('Title'), _t('Kind'), _t('Signed'), ''],
-		row: (d) => h('tr', {},
-			h('td', {}, h('a', { href: '#', onclick: (e) => { e.preventDefault(); expand(d); } }, d.title)),
-			h('td', {}, d.mode === 'file' ? _t('File (PDF/image)') : _t('Text'), d.required ? ' · ' + _t('required') : ''),
-			h('td', {}, `${d.signed}/${d.requests}`),
-			h('td', {}, menuButton(_t('Actions'), [
-				{ label: _t('Requests'), onclick: () => expand(d) },
-				...(canManage ? [{ label: _t('Delete'), danger: true, onclick: async () => {
-					if (!confirm(_t('Delete document “{title}” with all requests and signatures?', { title: d.title }))) return;
-					try { await api('/documents/' + d.id, { method: 'DELETE' }); toast(_t('Deleted'), false); viewDokumente(); }
-					catch (e) { toast(e.message); }
-				} }] : []),
-			]))),
+		card: (d) => itemCard({
+			title: d.title,
+			onclick: () => expand(d),
+			trailing: h('span', {},
+				d.required ? h('span', { class: 'lr-badge warn', style: 'margin-right:4px' }, _t('Required')) : null,
+				h('span', { class: 'lr-badge info' }, `${d.signed}/${d.requests}`)),
+			meta: [d.mode === 'file' ? _t('File (PDF/image)') : _t('Text'), _n('%n signed', '%n signed', d.signed)].filter(Boolean).join(' · '),
+			actions: [h('a', { class: 'lr-iconbtn', href: '#', title: _t('Requests'), 'aria-label': _t('Requests'), onclick: (e) => { e.preventDefault(); expand(d); } }, icon('files')),
+				canManage ? menuButton(_t('Actions'), [
+					{ label: _t('Requests'), onclick: () => expand(d) },
+					{ label: _t('Delete'), danger: true, onclick: async () => {
+						if (!confirm(_t('Delete document “{title}” with all requests and signatures?', { title: d.title }))) return;
+						try { await api('/documents/' + d.id, { method: 'DELETE' }); toast(_t('Deleted'), false); viewDokumente(); }
+						catch (e) { toast(e.message); }
+					} },
+				]) : null].filter(Boolean),
+		}),
 		empty: _t('No documents yet.'),
 	});
 	lv.setRows(docs);
@@ -796,14 +791,14 @@ async function viewDokumente() {
 		const full = await api('/documents/' + d.id);
 		detail.textContent = '';
 		const reqs = full.requests || [];
-		const reqRows = h('tbody', {}, ...reqs.map(r =>
-			docReqRow(r, rr => h('td', {}, h('a', { href: '#/adressen/' + rr.person_id }, rr.person_name)), canManage, () => expand(d))));
 
 		const parts = [
 			d.body_text ? h('div', { class: 'lr-doctext' }, d.body_text) : null,
 			d.file_id ? h('p', {}, h('a', { href: OC.generateUrl('/apps/leiterrunde/api/documents/' + d.id + '/file'), target: '_blank' }, _t('Open document file'))) : null,
 			h('h3', {}, _t('Requests')),
-			reqs.length ? h('table', { class: 'lr-table' }, h('thead', {}, h('tr', {}, h('th', {}, _t('Person')), h('th', {}, _t('Status')), h('th', {}, _t('Signed at')), h('th', {}, _t('Method')), h('th', {}, _t('Signature')), h('th', {}, ''))), reqRows) : h('p', { class: 'lr-muted' }, _t('No requests yet.')),
+			reqs.length ? h('div', {}, ...reqs.map(r =>
+				docReqCard(r, canManage, () => expand(d), h('a', { href: '#/adressen/' + r.person_id }, r.person_name))))
+				: h('p', { class: 'lr-muted' }, _t('No requests yet.')),
 		];
 		const spec = full.target || {};
 		if (ruleSummary(spec, targetOpts)) {
@@ -871,22 +866,30 @@ async function viewDokumente() {
 		detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
 	};
 
-	if (canManage) {
-		const titleIn = h('input', { required: true, maxlength: 255 });
-		const bodyIn = h('textarea', { rows: 6, maxlength: 100000 });
-		const fileIn = h('input', { type: 'file', accept: '.pdf,.jpg,.jpeg,.png,.heic' });
-		const modeSel = h('select', { onchange: () => { bodyWrap.style.display = modeSel.value === 'text' ? '' : 'none'; fileWrap.style.display = modeSel.value === 'file' ? '' : 'none'; } },
-			h('option', { value: 'text' }, _t('Text to accept')),
-			h('option', { value: 'file' }, _t('File (PDF/image)')));
-		const reqCb = h('input', { type: 'checkbox', checked: true });
-		const bodyWrap = field(_t('Document text (plain text)'), bodyIn, 12);
-		const fileWrap = field(_t('Document file'), fileIn, 12); fileWrap.style.display = 'none';
-		const form = h('div', { class: 'lr-form lr-formgrid' },
-			field(_t('Title'), titleIn, 6), field(_t('Kind'), modeSel, 6),
-			bodyWrap, fileWrap, checkField(_t('Required (must be signed)'), reqCb));
-		const docDraft = persistForm(form, 'doc-new');
-		nodes.push(lrSection({ title: _t('New document'), aside: h('div', {}, form,
-			formActions(h('button', { class: 'lr-btn', onclick: async () => {
+	nodes.push(lv.el, detail);
+	view(...nodes);
+}
+
+/* ---------- Konto-Zuordnung ---------- */
+
+async function viewDokumentNeu() {
+	if (!ME.caps['documents.manage']) return go('#/dokumente');
+	const titleIn = h('input', { required: true, maxlength: 255 });
+	const bodyIn = h('textarea', { rows: 6, maxlength: 100000 });
+	const fileIn = h('input', { type: 'file', accept: '.pdf,.jpg,.jpeg,.png,.heic' });
+	const modeSel = h('select', { onchange: () => { bodyWrap.style.display = modeSel.value === 'text' ? '' : 'none'; fileWrap.style.display = modeSel.value === 'file' ? '' : 'none'; } },
+		h('option', { value: 'text' }, _t('Text to accept')),
+		h('option', { value: 'file' }, _t('File (PDF/image)')));
+	const reqCb = h('input', { type: 'checkbox', checked: true });
+	const bodyWrap = field(_t('Document text (plain text)'), bodyIn, 12);
+	const fileWrap = field(_t('Document file'), fileIn, 12); fileWrap.style.display = 'none';
+	const form = h('div', { class: 'lr-form lr-formgrid' },
+		field(_t('Title'), titleIn, 6), field(_t('Kind'), modeSel, 6),
+		bodyWrap, fileWrap, checkField(_t('Required (must be signed)'), reqCb));
+	const docDraft = persistForm(form, 'doc-new');
+	view(lrPageHeader({ title: _t('New document') }), form,
+		formActions(
+			h('button', { class: 'lr-btn', onclick: async () => {
 				if (!titleIn.value.trim()) { toast(_t('Title required')); return; }
 				try {
 					const d = await api('/documents', { method: 'POST', json: { title: titleIn.value.trim(), mode: modeSel.value, body_text: bodyIn.value || null, required: !!reqCb.checked } });
@@ -896,16 +899,11 @@ async function viewDokumente() {
 						const data = await res.json().catch(() => ({}));
 						if (!res.ok) throw new Error(data.error || _t('Error') + ' ' + res.status);
 					}
-					docDraft.clear(); toast(_t('Created'), false); viewDokumente();
+					docDraft.clear(); toast(_t('Created'), false); go('#/dokumente');
 				} catch (e) { toast(e.message); }
-			} }, _t('Create document')))) }));
-	}
-
-	nodes.push(lv.el, detail);
-	view(...nodes);
+			} }, _t('Create document')),
+			h('button', { class: 'lr-btn secondary', onclick: () => go('#/dokumente') }, _t('Cancel'))));
 }
-
-/* ---------- Konto-Zuordnung ---------- */
 
 async function viewKontomapping() {
 	const rows = await api('/persons/map-accounts');
@@ -925,12 +923,11 @@ async function viewKontomapping() {
 			...r.matches.map(m => h('option', { value: m.uid, selected: r.matches.length === 1 }, m.display_name + ' (' + m.uid + ')')));
 		if (r.matches.length === 1) picks.set(r.person_id, r.matches[0].uid);
 		tbody.append(h('tr', {},
-			h('td', {}, h('a', { href: '#/adressen/' + r.person_id }, r.name)),
-			h('td', {}, r.email),
+			leadCell(r.name, r.email, '#/adressen/' + r.person_id),
 			h('td', {}, sel)));
 	}
 	nodes.push(h('table', { class: 'lr-table' },
-		h('thead', {}, h('tr', {}, h('th', {}, _t('Person')), h('th', {}, _t('E-mail')), h('th', {}, _t('Nextcloud account')))), tbody),
+		h('thead', {}, h('tr', {}, h('th', {}, _t('Person')), h('th', {}, _t('Nextcloud account')))), tbody),
 		h('button', { class: 'lr-btn', style: 'margin-top:8px', onclick: async () => {
 			if (!picks.size) { toast(_t('Nothing to apply')); return; }
 			try {

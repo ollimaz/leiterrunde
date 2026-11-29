@@ -59,6 +59,14 @@ class SyncController extends ApiController {
 			if ($handler === null) {
 				return new JSONResponse(['error' => 'Veranstaltungen-Modul nicht aktiv'], 503);
 			}
+			if ($handler instanceof \OCA\Leiterrunde\Module\ISyncHandlerV2) {
+				$result = $handler->handleV2($payload);
+				$res = new JSONResponse(['ok' => true] + $result);
+				if (($payload['action'] ?? '') === 'family_lookup') {
+					$res->throttle(['action' => 'leiterrunde_lookup']);
+				}
+				return $res;
+			}
 			$regId = $handler->handle($payload);
 			return new JSONResponse(['ok' => true, 'registration_id' => $regId]);
 		} catch (\OCA\Leiterrunde\Exception\ApiException $e) {

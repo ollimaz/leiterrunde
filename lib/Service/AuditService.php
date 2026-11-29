@@ -25,7 +25,9 @@ class AuditService {
 	 * $before may be null for creates. Field "_action" can be set in $after for create/delete markers.
 	 */
 	public function diff(string $entityType, int $entityId, ?array $before, array $after): void {
-		$uid = $this->userSession->getUser()?->getUID() ?? '';
+		// 'sync' als Akteur bei anonymen Aufrufen (Sync-Endpunkt): die leere
+		// Zeichenkette würde das NOT-NULL-Feld user_id unbesetzt lassen.
+		$uid = $this->userSession->getUser()?->getUID() ?? 'sync';
 		$now = time();
 		if (isset($after['_action'])) {
 			$entry = new AuditEntry();

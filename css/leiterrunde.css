@@ -145,7 +145,7 @@
 .lr .lr-pcard-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .lr .lr-pcard-name { font-weight: 600; font-size: 15px; color: var(--color-main-text); text-decoration: none; }
 .lr .lr-pcard-name:hover { text-decoration: underline; }
-.lr .lr-pcard-actions { display: flex; gap: 8px; }
+.lr .lr-pcard-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: auto; }
 .lr .lr-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--color-border); color: var(--color-text-maxcontrast); background: var(--color-main-background); }
 .lr .lr-iconbtn:hover { background: var(--color-background-hover); color: var(--color-main-text); border-color: var(--color-border-dark); }
 .lr .lr-iconbtn.wa { color: #128c5e; }
@@ -160,7 +160,8 @@
 .lr .lr-table tbody tr:last-child td { border-bottom: 0; }
 .lr .lr-table th:first-child, .lr .lr-table td:first-child { padding-left: 16px; }
 .lr .lr-table th:last-child, .lr .lr-table td:last-child { padding-right: 16px; }
-.lr .lr-table .num { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+.lr .num { font-variant-numeric: lining-nums tabular-nums; }
+.lr .lr-table .num { text-align: right; }
 .lr .lr-table .code { font-family: var(--lr-mono); font-size: 13px; }
 /* display:flex on a td removes it from the table layout: consecutive flex
    cells merge into one anonymous cell. Use .lr-actions on a td only once per
@@ -215,10 +216,30 @@
 .lr .lr-cards .lr-table td > .lr-tablewrap { margin: 6px 0; }
 .lr .lr-cards .lr-table td input, .lr .lr-cards .lr-table td select { max-width: 100%; }
 
+/* collapsed matrix: undo the pinned/centered matrix styling in card mode */
+.lr .lr-cards .lr-table.lr-matrix { min-width: 0; }
+.lr .lr-cards .lr-table.lr-matrix td:first-child {
+	position: static; min-width: 0; max-width: none; border-right: 0; background: transparent;
+}
+.lr .lr-cards .lr-table.lr-matrix th:not(:first-child), .lr .lr-cards .lr-table.lr-matrix td:not(:first-child) { text-align: left; }
+.lr .lr-cards .lr-table.lr-matrix td .lr-actions { justify-content: flex-start; flex-wrap: wrap; }
+.lr .lr-cards .lr-matrix input[type="checkbox"] { display: inline-block; margin: 0; vertical-align: -3px; }
+
+/* single-record edit rows (settings-style editors): card instead of a bare flex row */
+.lr .lr-item { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--border-radius-container); margin-bottom: 8px; }
+
 .lr .lr-details summary { cursor: pointer; font-weight: 500; }
 .lr .lr-details summary::marker { color: var(--color-text-maxcontrast); }
 .lr .lr-details[open] summary { margin-bottom: 6px; }
 .lr .lr-details p { margin: 4px 0; }
+
+/* per-check status lines inside person cards */
+.lr .lr-checklist { margin-top: 6px; border-top: 1px solid var(--color-border); }
+.lr .lr-checkline { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--color-border); font-size: var(--font-size-small); }
+.lr .lr-checkline summary { display: flex; justify-content: space-between; gap: 8px; align-items: center; width: 100%; font-weight: 400; }
+.lr .lr-checkline[open] summary { margin-bottom: 2px; }
+.lr .lr-checkline p { margin: 2px 0 4px 18px; }
+.lr .lr-checkline-r { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
 
 /* ---------- buttons, links, focus ---------- */
 

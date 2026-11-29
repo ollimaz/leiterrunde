@@ -97,6 +97,8 @@ class L10nTest extends TestCase {
 			'PersonCsvParser.php', // German CSV column headers are parsing data (spec §3)
 			'DocumentStorageService.php', // filename-sanitize char class needs umlauts
 			'GenericParser.php', 'SparkasseParser.php', 'CsvImporter.php', // German bank-mail keywords are parsing data
+			'FamilyService.php', // umlaut-normalization map and anonymized-name marker are stored data
+			'EventTemplateService.php', // registration-form labels/options are German content data for the public form
 		];
 		$checked = 0;
 		$problems = [];

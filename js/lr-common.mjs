@@ -311,9 +311,11 @@ export function menuButton(label, items) {
  *   filters: [{key, label, options:[{value,label}], apply:(row,val)=>bool}],
  *   sorts: [{key, label, value:(row)=>string|number, dir}],
  *   headers: [...th], row: (r)=>tr, empty: string|Node,
+ *   card: (r)=>Node — optional: render a .lr-cardsgrid of cards instead of a
+ *         table (people-page style; good for entity browse lists),
  * })
  */
-export function listView({ scope = null, search = null, filters = [], sorts = [], headers = [], row, empty = null }) {
+export function listView({ scope = null, search = null, filters = [], sorts = [], headers = [], row = null, empty = null, card = null }) {
 	const vs = scope ? viewState('list:' + scope) : null;
 	const state = vs ? vs.get() : {};
 	const toolbar = h('div', { class: 'lr-search' });
@@ -346,6 +348,7 @@ export function listView({ scope = null, search = null, filters = [], sorts = []
 		: null;
 	if (sortEl) toolbar.append(sortEl);
 	let rows = [];
+	const grid = card ? h('div', { class: 'lr-cardsgrid' }) : null;
 	function apply() {
 		let out = [...rows];
 		const q = (searchEl?.value || '').trim().toLowerCase();
@@ -358,22 +361,27 @@ export function listView({ scope = null, search = null, filters = [], sorts = []
 			const s = sorts.find(x => x.key === k);
 			if (s) out.sort((a, b) => (+dir) * String(s.value(a) ?? '').localeCompare(String(s.value(b) ?? ''), lrLocale(), { numeric: true }));
 		}
-		tbody.textContent = '';
-		for (const r of out) tbody.append(row(r));
+		if (grid) {
+			grid.textContent = '';
+			for (const r of out) grid.append(card(r));
+		} else {
+			tbody.textContent = '';
+			for (const r of out) tbody.append(row(r));
+		}
 		if (emptyEl) emptyEl.style.display = out.length ? 'none' : '';
 		persist();
 	}
-	const table = h('table', { class: 'lr-table' },
+	const list = grid || h('table', { class: 'lr-table' },
 		h('thead', {}, h('tr', {}, ...headers.map(hh => hh?.nodeType ? hh : h('th', {}, hh)))), tbody);
 	return {
-		el: h('div', {}, (searchEl || filterEls.length || sortEl) ? toolbar : null, table, emptyEl),
+		el: h('div', {}, (searchEl || filterEls.length || sortEl) ? toolbar : null, list, emptyEl),
 		setRows(r) { rows = r || []; apply(); },
 		apply,
 	};
 }
 
 /* ---- combobox ---- */
-export function combobox({ search, value = null, placeholder = '', onChange, minChars = 1 }) {
+export function combobox({ search, value = null, placeholder = '', onChange, minChars = 1, keepOpen = false, isSelected = null }) {
 	const wrap = h('div', { class: 'lr-combo' });
 	const input = h('input', {
 		type: 'text', class: 'lr-input', placeholder,
@@ -397,6 +405,22 @@ export function combobox({ search, value = null, placeholder = '', onChange, min
 		box.replaceChildren(...rows);
 		input.setAttribute('aria-expanded', 'true');
 	}
+	function renderRows() {
+		return items.map((it, i) => {
+			const dis = it.disabled || isSelected?.(it);
+			const o = h('div', {
+				class: 'lr-combo-option' + (dis ? ' disabled' : ''),
+				role: 'option', 'aria-disabled': dis ? 'true' : 'false',
+				onmousedown: (e) => { e.preventDefault(); if (!dis) select(it); },
+				onmousemove: () => setActive(i),
+			});
+			if (it.avatarUid) o.append(h('img', { class: 'lr-combo-avatar', src: OC.generateUrl('/avatar/' + it.avatarUid + '/32') }));
+			const t = h('span', {}, it.label);
+			o.append(t);
+			if (it.sublabel || it.note) o.append(h('span', { class: 'lr-combo-sub' }, it.note || it.sublabel));
+			return o;
+		});
+	}
 	async function run(q) {
 		ctrl?.abort(); ctrl = new AbortController();
 		open([]); statusRow(_t ? _t('Searching …') : 'Searching …');
@@ -405,19 +429,7 @@ export function combobox({ search, value = null, placeholder = '', onChange, min
 			if (ctrl.signal.aborted) return;
 			items = res || [];
 			if (!items.length) { open([h('div', { class: 'lr-combo-status' }, _t('No results'))]); return; }
-			open(items.map((it, i) => {
-				const o = h('div', {
-					class: 'lr-combo-option' + (it.disabled ? ' disabled' : ''),
-					role: 'option', 'aria-disabled': it.disabled ? 'true' : 'false',
-					onmousedown: (e) => { e.preventDefault(); if (!it.disabled) select(it); },
-					onmousemove: () => setActive(i),
-				});
-				if (it.avatarUid) o.append(h('img', { class: 'lr-combo-avatar', src: OC.generateUrl('/avatar/' + it.avatarUid + '/32') }));
-				const t = h('span', {}, it.label);
-				o.append(t);
-				if (it.sublabel || it.note) o.append(h('span', { class: 'lr-combo-sub' }, it.note || it.sublabel));
-				return o;
-			}));
+			open(renderRows());
 			active = -1;
 		} catch (e) {
 			if (ctrl.signal.aborted) return;
@@ -439,6 +451,13 @@ export function combobox({ search, value = null, placeholder = '', onChange, min
 		wrap.prepend(chip);
 	}
 	function select(it) {
+		if (keepOpen && it) {
+			onChange?.(it);
+			close();
+			input.value = '';
+			input.focus();
+			return;
+		}
 		close();
 		if (it) { input.style.display = 'none'; input.value = ''; } else { input.style.display = ''; }
 		showChip(it);
@@ -481,18 +500,56 @@ export function userPicker({ value = null, label = null, onChange }) {
 	});
 }
 let valuePersonId = null;
-export function personPicker({ persons, value = null, onChange }) {
+const personItems = (persons, q) => {
 	const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+	const n = norm(q);
+	return persons.filter(p => norm(p.first_name + ' ' + p.last_name).includes(n) || norm(p.email).includes(n))
+		.map(p => ({ id: p.id, label: p.last_name + ', ' + p.first_name, sublabel: p.picker_sublabel || p.email || undefined }));
+};
+export function personPicker({ persons, value = null, onChange }) {
 	return combobox({
 		value: value ? (() => { const p = persons.find(x => x.id === value); return p ? { id: p.id, label: p.last_name + ', ' + p.first_name, sublabel: p.picker_sublabel || p.email || undefined } : null; })() : null,
 		placeholder: _t('Search persons …'),
 		onChange: (it) => onChange?.(it ? it.id : null),
-		search: async (q) => {
-			const n = norm(q);
-			return persons.filter(p => norm(p.first_name + ' ' + p.last_name).includes(n) || norm(p.email).includes(n))
-				.map(p => ({ id: p.id, label: p.last_name + ', ' + p.first_name, sublabel: p.picker_sublabel || p.email || undefined }));
-		},
+		search: async (q) => personItems(persons, q),
 	});
+}
+
+/** Multi-select person picker: results stay open so one search can add several people; `isSelected` greys out taken items. */
+export function personMultiSelect({ persons, onAdd, isSelected = () => false }) {
+	return combobox({
+		placeholder: _t('Search persons …'),
+		keepOpen: true, isSelected,
+		onChange: (it) => { if (it) onAdd?.(persons.find(p => p.id === it.id)); },
+		search: async (q) => personItems(persons, q),
+	});
+}
+
+/**
+ * Compact card for a single record — the people-page/doc-request look:
+ * bold title (optionally a link), trailing badge/menu on the head row,
+ * a muted meta line, an optional secondary block and an actions row.
+ */
+export function itemCard({ title, href = null, onclick = null, trailing = null, meta = null, sub = null, actions = null }) {
+	const metaEl = meta == null ? null
+		: (meta.nodeType ? meta : h('div', { class: 'lr-small lr-muted' },
+			...(Array.isArray(meta) ? meta.filter(m => m !== null && m !== undefined && m !== false && m !== '').flatMap((m, i) => i ? [' · ', m] : [m]) : [meta])));
+	const titleEl = href || onclick
+		? h('a', { class: 'lr-pcard-name', href: href || '#', onclick: onclick ? (e) => { e.preventDefault(); onclick(); } : null }, title)
+		: h('span', { class: 'lr-pcard-name' }, title);
+	return h('div', { class: 'lr-pcard' },
+		h('div', { class: 'lr-pcard-head' },
+			titleEl,
+			trailing),
+		metaEl, sub,
+		actions ? h('div', { class: 'lr-pcard-actions' }, ...(Array.isArray(actions) ? actions : [actions])) : null);
+}
+
+/** Table lead cell: bold title (or link) with a muted meta line below. */
+export function leadCell(title, meta = null, href = null) {
+	return h('td', {},
+		href ? h('a', { href }, title) : h('strong', {}, title),
+		meta ? h('div', { class: 'lr-small lr-muted' }, meta) : null);
 }
 
 export function mountApp({ appId, title, nav, routes, defaultRoute, navigationHeader }) {
@@ -575,10 +632,10 @@ export function put(parent, ...children) {
 
 /* ---- responsive tables ----------------------------------------------------
    Every .lr-table gets wrapped in a scrollable .lr-tablewrap and each cell
-   is stamped with its column header as data-label. When the table's natural
+   is stamped with its column header as data-label (a header may set
+   data-card-label for a shorter card label). When the table's natural
    width exceeds the wrapper, .lr-cards switches it to a stacked card layout
-   (see leiterrunde.css). Tables marked .lr-matrix keep their column layout
-   and scroll horizontally instead. A ResizeObserver re-evaluates on size
+   (see leiterrunde.css). A ResizeObserver re-evaluates on size
    changes; a MutationObserver catches tables added or re-rendered later. */
 
 const _lrTableWraps = new Set();
@@ -596,7 +653,6 @@ function _fitTable(wrap) {
 	}
 	const cards = wrap.classList.contains('lr-cards');
 	if (cards) wrap.classList.remove('lr-cards');
-	if (table.classList.contains('lr-matrix') || wrap.classList.contains('lr-matrix')) return;
 	const need = Math.max(table.offsetWidth, table.scrollWidth);
 	if (need > wrap.clientWidth + 1) wrap.classList.add('lr-cards');
 }
@@ -621,7 +677,7 @@ function _enhanceTable(table) {
 		_lrTableRO?.observe(wrap);
 		_lrTableRO?.observe(table);
 	}
-	const heads = [...table.querySelectorAll(':scope > thead th')].map(th => th.textContent.trim());
+	const heads = [...table.querySelectorAll(':scope > thead th')].map(th => th.getAttribute('data-card-label') || th.textContent.trim());
 	for (const tr of table.querySelectorAll(':scope > tbody > tr')) {
 		const cells = [...tr.children];
 		const loneSpan = cells.length === 1 ? (+cells[0].getAttribute('colspan') || 1) : 0;
@@ -667,7 +723,7 @@ function _initResponsiveTables() {
 }
 _initResponsiveTables();
 
-window.LeiterrundeUI = { field, checkField, formActions, combobox, BADGE_LABELS, userPicker, personPicker, h, api, badge, toast, formatDate, formatMoney, mountApp, me, put, appUrl, lrPageHeader, lrSection, lrFigures, renderChart, l10n, lrLocale, icon, skeleton, emptyState, setupMobileNav, enhanceTables, viewState, saveScroll, restoreScroll, persistForm, menuButton, listView };
+window.LeiterrundeUI = { field, checkField, formActions, combobox, BADGE_LABELS, userPicker, personPicker, personMultiSelect, h, api, badge, toast, formatDate, formatMoney, mountApp, me, put, appUrl, lrPageHeader, lrSection, lrFigures, renderChart, l10n, lrLocale, icon, skeleton, emptyState, setupMobileNav, enhanceTables, viewState, saveScroll, restoreScroll, persistForm, menuButton, listView, itemCard, leadCell };
 
 const css = (v) => getComputedStyle(document.querySelector('.lr') || document.documentElement).getPropertyValue(v).trim() || '#888';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

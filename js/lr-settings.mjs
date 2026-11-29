@@ -80,7 +80,7 @@ async function rolesPage() {
 	const cb = {};
 	const cols = [...roleIds, 'any'];
 	const colLabel = (r) => r === 'any' ? _t('All members') : lbl(data.roles[r]);
-	const table = h('table', { class: 'lr-matrix' });
+	const table = h('table', { class: 'lr-table lr-matrix' });
 	const head = h('tr', {}, h('th', { class: 'lr-capcol' }, _t('Capability')),
 		...cols.map(r => h('th', { class: 'lr-rolecol', title: colLabel(r) }, colLabel(r).replace(/([a-z])([A-Z])/g, '$1\u00AD$2'))));
 	table.append(h('thead', {}, head));
