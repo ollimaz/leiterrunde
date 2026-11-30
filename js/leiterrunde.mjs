@@ -334,7 +334,7 @@ async function viewPersonDetail(id) {
 				h('thead', {}, h('tr', {}, h('th', {}, _t('Check')), h('th', {}, _t('Status')), h('th', {}, _t('Valid until')))),
 				h('tbody', {},
 					...st.types.map(t => h('tr', {}, h('td', {}, t.name), h('td', {}, sharedBadge(t.state)), h('td', {}, t.expires ? formatDate(t.expires) : '–'))),
-					h('tr', {}, h('td', {}, _t('Hours balance ({hours}/{required} h)', { hours: st.hours.hours, required: st.hours.required })), h('td', {}, sharedBadge(st.hours.state)), h('td', {}, '–')),
+					...(st.hours || []).map(hs => h('tr', {}, h('td', {}, _t('Hours balance {name} ({hours}/{required} h)', { name: hs.name, hours: hs.hours, required: hs.required })), h('td', {}, sharedBadge(hs.state)), h('td', {}, hs.valid_until ? formatDate(hs.valid_until) : '–'))),
 					h('tr', {}, h('td', {}, _t('Certificate of conduct')), h('td', {}, sharedBadge(st.fz.state)), h('td', {}, st.fz.expires ? formatDate(st.fz.expires) : '–')))));
 	} catch (e) { /* kein Status-Zugriff */ }
 	if (ME.caps['documents.manage'] || ME.caps['documents.view']) {

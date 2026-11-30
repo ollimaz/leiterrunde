@@ -87,7 +87,7 @@
     "Good afternoon": "Guten Tag",
     "Good evening": "Guten Abend",
     "Good morning": "Guten Morgen",
-    "Hours balance ({hours}/{required} h)": "Stundenkonto ({hours}/{required} h)",
+    "Hours balance {name} ({hours}/{required} h)": "Stundenkonto {name} ({hours}/{required} h)",
     "IMAP fetch failed": "IMAP-Abruf fehlgeschlagen",
     "Income": "Einnahmen",
     "Income and expenditure, last 12 months": "Einnahmen und Ausgaben · letzte 12 Monate",
