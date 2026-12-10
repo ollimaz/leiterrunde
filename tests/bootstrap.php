@@ -20,6 +20,7 @@ if (!interface_exists(\OCP\IAppConfig::class)) {
 if (!interface_exists(\OCP\IUser::class)) {
 	eval('namespace OCP; interface IUser { public function getUID(): ?string; public function getEMailAddress(): ?string; public function getDisplayName(): string; }');
 	eval('namespace OCP; interface IUserManager { public function get(?string $uid): ?\\OCP\\IUser; }');
+	eval('namespace OCP; interface IUserSession { public function getUser(): ?\\OCP\\IUser; }');
 	eval('namespace OCP; interface IL10N { public function t(string $text, array $parameters = []): string; public function n(string $text_singular, string $text_plural, int $count, array $parameters = []): string; }');
 	eval('namespace OCP\\L10N; interface IFactory { public function get(string $app, ?string $lang = null): \\OCP\\IL10N; public function getUserLanguage(\\OCP\\IUser $user): string; }');
 	eval('namespace OCP\\Mail; interface IMailer { public function createMessage(): \\OCP\\Mail\\IMessage; public function send(\\OCP\\Mail\\IMessage $message): void; }');
@@ -31,7 +32,7 @@ if (!interface_exists(\OCP\IUser::class)) {
 
 
 if (!class_exists(\OCP\AppFramework\Db\QBMapper::class)) {
-	eval('namespace OCP\\AppFramework\\Db; abstract class QBMapper {} abstract class Entity {
+	eval('namespace OCP\\AppFramework\\Db; abstract class QBMapper { public function __construct(...$args) {} public function insert($entity) { return $entity; } public function update($entity) { return $entity; } public function delete($entity) { return $entity; } } abstract class Entity {
 		public $id;
 		public function getId() { return $this->id; }
 		public function setId($id): void { $this->id = $id; }

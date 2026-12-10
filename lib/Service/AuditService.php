@@ -41,8 +41,8 @@ class AuditService {
 		}
 		foreach ($after as $field => $new) {
 			$old = $before[$field] ?? null;
-			$nv = $new === null ? null : (string)$new;
-			$ov = $old === null ? null : (string)$old;
+			$nv = self::auditValue($new);
+			$ov = self::auditValue($old);
 			if ($nv === $ov) {
 				continue;
 			}
@@ -56,5 +56,15 @@ class AuditService {
 			$entry->setCreatedAt($now);
 			$this->mapper->insert($entry);
 		}
+	}
+
+	private static function auditValue($value): ?string {
+		if ($value === null) {
+			return null;
+		}
+		if (is_array($value)) {
+			return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+		}
+		return (string)$value;
 	}
 }
