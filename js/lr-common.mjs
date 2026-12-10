@@ -570,12 +570,14 @@ export function mountApp({ appId, title, nav, routes, defaultRoute, navigationHe
 	}
 	setupMobileNav(root);
 
+	const capAllowed = (cap, caps) => Array.isArray(cap) ? cap.some(c => (caps || {})[c]) : !!(caps || {})[cap];
+
 	function renderNav(caps) {
 		const navEl = document.getElementById('lr-nav');
 		navEl.textContent = '';
 		let lastSection = null;
 		for (const item of nav) {
-			if (item.cap && !(caps || {})[item.cap]) continue;
+			if (item.cap && !capAllowed(item.cap, caps)) continue;
 			if (item.section && item.section !== lastSection) {
 				lastSection = item.section;
 				navEl.append(h('li', { class: 'lr-nav-section' }, item.section));
@@ -599,7 +601,7 @@ export function mountApp({ appId, title, nav, routes, defaultRoute, navigationHe
 			put(header, await navigationHeader(ME, { api: (p, o) => api(appId, p, o), refresh: route }));
 		}
 		renderNav(ME.caps);
-		const allowed = nav.filter((i) => !i.cap || (ME.caps || {})[i.cap]);
+		const allowed = nav.filter((i) => !i.cap || capAllowed(i.cap, ME.caps));
 		const navItem = nav.find((i) => i.route === defaultRoute);
 		const start = (navItem && !allowed.includes(navItem) && allowed[0]) ? allowed[0].route : defaultRoute;
 		if (!location.hash) history.replaceState(null, '', start);
