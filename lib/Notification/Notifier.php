@@ -52,6 +52,10 @@ class Notifier implements INotifier {
 				$notification->setParsedSubject($l->t('New expense submitted by %s', [trim($person)]))
 					->setLink($this->urlGenerator->linkToRouteAbsolute('leiterrunde.page.index'));
 				break;
+			case 'bank_details_changed':
+				$notification->setParsedSubject($l->t('Your bank details for expense payouts were changed by the treasury'))
+					->setLink($this->urlGenerator->linkToRouteAbsolute('leiterrunde_finanzen.page.index') . '#/bankdaten');
+				break;
 			case 'record_submitted':
 				$notification->setParsedSubject($l->t('New training record submitted by %s', [trim($person)]))
 					->setLink($this->urlGenerator->linkToRouteAbsolute('leiterrunde.page.index'));

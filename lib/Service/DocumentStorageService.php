@@ -121,6 +121,27 @@ class DocumentStorageService {
 		return ['file_id' => $file->getId(), 'file_owner' => $owner, 'file_name' => $safeName];
 	}
 
+	/**
+	 * Store server-generated content (no upload sniffing — the producer is trusted).
+	 * The file name extension must still be on the document allowlist.
+	 * @return array{file_id:int, file_owner:string, file_name:string}
+	 */
+	public function storeContent(string $docTypeId, string $uploaderUid, string $content, string $name, array $vars): array {
+		if (strlen($content) > self::MAX_BYTES) {
+			throw new ApiException('File is larger than 20 MB', 422);
+		}
+		$ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+		if (!in_array($ext, self::ALLOWED_EXT, true)) {
+			throw new ApiException('Only PDF, JPG, PNG and HEIC are allowed', 422);
+		}
+		$owner = $this->resolveOwner($uploaderUid);
+		$relPath = $this->renderPath($this->pathTemplate($docTypeId), $vars);
+		$folder = $this->ensureFolder($owner, $relPath);
+		$safeName = date('Ymd') . '_' . bin2hex(random_bytes(4)) . '_' . $this->sanitizeFilename($name);
+		$file = $folder->newFile($safeName, $content);
+		return ['file_id' => $file->getId(), 'file_owner' => $owner, 'file_name' => $safeName];
+	}
+
 	public static function sniff(string $tmp, string $ext): bool {
 		$fh = @fopen($tmp, 'rb');
 		if ($fh === false) {

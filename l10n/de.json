@@ -368,7 +368,8 @@
     "_%n signed_::_%n signed_": [
       "%n signiert",
       "%n signiert"
-    ]
+    ],
+    "Your bank details for expense payouts were changed by the treasury": "Deine Bankdaten für Auslagenerstattungen wurden von der Kasse geändert"
   },
   "pluralForm": "nplurals=2; plural=(n != 1);"
 }
