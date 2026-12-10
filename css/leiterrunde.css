@@ -276,6 +276,20 @@
 .lr .lr-seg .lr-seg-btn.on-yes { background: var(--color-success); color: var(--color-success-text); }
 .lr .lr-seg .lr-seg-btn.on-no { background: var(--color-error); color: var(--color-error-text); }
 
+/* expense review: receipt next to the edit form, sticky while scrolling */
+.lr .lr-review { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; align-items: start; }
+.lr .lr-review-receipt { position: sticky; top: 70px; }
+.lr .lr-receipt-img { width: 100%; border: 1px solid var(--color-border); border-radius: var(--border-radius-container); background: #fff; }
+.lr .lr-receipt-pdf { width: 100%; height: 76vh; border: 1px solid var(--color-border); border-radius: var(--border-radius-container); background: #fff; }
+@media (max-width: 900px) {
+	.lr .lr-review { grid-template-columns: 1fr; }
+	.lr .lr-review-receipt { position: static; }
+	.lr .lr-receipt-pdf { height: 60vh; }
+}
+@media print {
+	.lr .lr-review-receipt { display: none; }
+}
+
 /* single-record edit rows (settings-style editors): card instead of a bare flex row */
 .lr .lr-item { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--border-radius-container); margin-bottom: 8px; }
 
