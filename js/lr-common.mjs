@@ -653,6 +653,7 @@ function _fitTable(wrap) {
 	}
 	const cards = wrap.classList.contains('lr-cards');
 	if (cards) wrap.classList.remove('lr-cards');
+	if (table.classList.contains('lr-keep-table')) return;
 	const need = Math.max(table.offsetWidth, table.scrollWidth);
 	if (need > wrap.clientWidth + 1) wrap.classList.add('lr-cards');
 }

@@ -171,8 +171,10 @@
 
 /* matrix tables (availability, status grids): never collapse to cards — the
    wrapper scrolls horizontally and the label column stays pinned so cells
-   remain attributable while scrolling */
+   remain attributable while scrolling (opt-out via .lr-keep-table in
+   lr-common's _fitTable) */
 .lr .lr-table.lr-matrix th:not(:first-child), .lr .lr-table.lr-matrix td:not(:first-child) { text-align: center; }
+.lr .lr-table.lr-matrix td { padding: 6px 8px; }
 .lr .lr-table.lr-matrix th .lr-matrix-sub { text-transform: none; font-weight: 400; letter-spacing: normal; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 .lr .lr-table.lr-matrix td .lr-actions { justify-content: center; }
 .lr .lr-table.lr-matrix th:first-child, .lr .lr-table.lr-matrix td:first-child {
@@ -180,6 +182,19 @@
 	background: var(--color-main-background); border-right: 1px solid var(--color-border);
 }
 .lr .lr-table.lr-matrix tbody tr:hover td:first-child { background: var(--color-background-hover); }
+
+/* tall matrices: the wrap scrolls vertically as well and the header row pins */
+.lr .lr-tablewrap.lr-matrixwrap { max-height: 74vh; overflow: auto; }
+.lr .lr-table.lr-matrix thead th { position: sticky; top: 0; z-index: 2; background: var(--color-main-background); box-shadow: 0 1px 0 var(--color-border); }
+.lr .lr-table.lr-matrix thead th:first-child { z-index: 3; }
+
+/* matrix on small screens: swipe-scrolls with labels pinned, bigger touch cells */
+@media (max-width: 700px) {
+	.lr .lr-tablewrap { -webkit-overflow-scrolling: touch; }
+	.lr .lr-table.lr-matrix th:first-child, .lr .lr-table.lr-matrix td:first-child { min-width: 96px; max-width: 150px; }
+	.lr .lr-table.lr-matrix th .lr-matrix-sub { max-width: 90px; }
+	.lr .lr-mcell { min-width: 40px; height: 42px; font-size: 16px; }
+}
 
 /* cards mode — a table that doesn't fit its wrapper becomes a stack of
    labelled rows (toggled by enhanceTables() in lr-common.mjs) */
@@ -224,6 +239,42 @@
 .lr .lr-cards .lr-table.lr-matrix th:not(:first-child), .lr .lr-cards .lr-table.lr-matrix td:not(:first-child) { text-align: left; }
 .lr .lr-cards .lr-table.lr-matrix td .lr-actions { justify-content: flex-start; flex-wrap: wrap; }
 .lr .lr-cards .lr-matrix input[type="checkbox"] { display: inline-block; margin: 0; vertical-align: -3px; }
+
+/* availability matrix cells: compact tri-state markers (yes/no/no answer) */
+.lr .lr-mcell {
+	display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+	min-width: 34px; height: 32px; padding: 0 6px;
+	border: 1px solid var(--color-border-dark); border-radius: var(--border-radius-element);
+	background: var(--color-main-background); color: var(--color-text-maxcontrast);
+	font-size: 14px; font-weight: 600; line-height: 1;
+}
+.lr button.lr-mcell { min-height: 0; }
+.lr button.lr-mcell:hover { border-color: var(--color-border-maxcontrast); color: var(--color-main-text); }
+.lr .lr-mcell.is-yes { background: var(--color-success); border-color: transparent; color: var(--color-success-text); }
+.lr .lr-mcell.is-no { background: var(--color-error); border-color: transparent; color: var(--color-error-text); }
+.lr .lr-mcell { position: relative; }
+.lr .lr-mcell.is-assigned { box-shadow: inset 0 0 0 2.5px var(--color-primary-element); }
+.lr .lr-mcell-star {
+	position: absolute; top: -6px; right: -5px;
+	font-size: 11px; line-height: 1; padding: 1px;
+	color: var(--color-primary-element); background: var(--color-main-background); border-radius: 50%;
+}
+.lr .lr-matrix tfoot td { border-top: 2px solid var(--color-border-dark); border-bottom: 0; text-align: center; }
+.lr .lr-matrix-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 12px; font-size: var(--font-size-small); color: var(--color-text-maxcontrast); }
+.lr .lr-matrix-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.lr .lr-chip-prog { color: var(--color-text-maxcontrast); font-variant-numeric: lining-nums tabular-nums; }
+
+/* period header line with bulk actions */
+.lr .lr-periodhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 28px 0 4px; }
+.lr .lr-periodhead:first-of-type { margin-top: 0; }
+
+/* segmented tri-state answer control ("My duties") */
+.lr .lr-seg { display: inline-flex; border: 1px solid var(--color-border-dark); border-radius: var(--border-radius-element); overflow: hidden; }
+.lr .lr-seg .lr-seg-btn { min-height: 34px; min-width: 64px; padding: 4px 14px; border: 0; border-radius: 0; background: var(--color-main-background); color: var(--color-text-maxcontrast); }
+.lr .lr-seg .lr-seg-btn + .lr-seg-btn { border-left: 1px solid var(--color-border); }
+.lr .lr-seg .lr-seg-btn:hover { background: var(--color-background-hover); color: var(--color-main-text); }
+.lr .lr-seg .lr-seg-btn.on-yes { background: var(--color-success); color: var(--color-success-text); }
+.lr .lr-seg .lr-seg-btn.on-no { background: var(--color-error); color: var(--color-error-text); }
 
 /* single-record edit rows (settings-style editors): card instead of a bare flex row */
 .lr .lr-item { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--border-radius-container); margin-bottom: 8px; }
@@ -451,3 +502,19 @@
 .lr .lr-log { margin: 0 0 24px; font-size: var(--font-size-small); }
 .lr .lr-log-row { padding: 3px 0; overflow-wrap: anywhere; }
 .lr .lr-log-when { color: var(--color-text-maxcontrast); margin-inline-end: 8px; }
+
+/* ---- printing -----------------------------------------------------------
+   Clean output for leiterrunde app pages: hide app chrome and interactive
+   elements, unwrap scroll containers, keep color cues on paper. Elements can
+   opt out individually with .lr-no-print. */
+@media print {
+	@page { margin: 10mm; }
+	#header, .lr #app-navigation, .lr #app-navigation-toggle, .lr .lr-pagehead-actions,
+	.lr .lr-form, .lr .lr-btn, .lr .lr-menu, .lr .lr-no-print { display: none !important; }
+	.lr .lr-tablewrap { overflow: visible; max-height: none; border: 0; }
+	.lr .lr-table { min-width: 0; width: 100%; }
+	.lr .lr-table.lr-matrix td, .lr .lr-table.lr-matrix th { padding: 3px 4px; }
+	.lr .lr-table.lr-matrix th .lr-matrix-sub { max-width: 110px; }
+	.lr .lr-mcell { min-width: 22px; height: 22px; font-size: 10px; padding: 0 4px; }
+	.lr .lr-mcell, .lr .lr-badge { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
