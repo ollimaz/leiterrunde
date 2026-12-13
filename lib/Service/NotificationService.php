@@ -33,11 +33,17 @@ class NotificationService {
 	 * Notify recipients about a state transition.
 	 * @param string[] $groupIds recipient groups
 	 * @param ?string $extraUid additional direct recipient (linked user), or null
+	 * @param string[] $userIds additional direct recipients
 	 */
-	public function notifyState(string $subject, array $params, array $groupIds, ?string $extraUid, string $mailSubject, string $mailBody): void {
+	public function notifyState(string $subject, array $params, array $groupIds, ?string $extraUid, string $mailSubject, string $mailBody, array $userIds = []): void {
 		$uids = [];
 		foreach ($groupIds as $gid) {
 			foreach ($this->groupMemberUids($gid) as $uid) {
+				$uids[$uid] = true;
+			}
+		}
+		foreach ($userIds as $uid) {
+			if (is_string($uid) && $uid !== '') {
 				$uids[$uid] = true;
 			}
 		}

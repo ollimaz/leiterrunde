@@ -54,6 +54,24 @@ class MailLanguageTest extends TestCase {
 			->notifyState('x', [], [], 'u1', 'Overdue payment obligation', 'Body');
 	}
 
+
+	public function testDirectUserRecipientsAreNotifiedWithoutGroup(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getEMailAddress')->willReturn('direct@example.org');
+		$user->method('getDisplayName')->willReturn('Direct');
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnCallback(fn($s) => $s);
+		$factory = $this->createMock(L10NFactory::class);
+		$factory->method('getUserLanguage')->willReturn('en');
+		$factory->method('get')->willReturn($l);
+		$msg = $this->createMock(IMessage::class);
+		$msg->expects($this->once())->method('setTo')->with(['direct@example.org' => 'Direct']);
+		$mailer = $this->createMock(IMailer::class);
+		$mailer->method('createMessage')->willReturn($msg);
+		$this->service($l, $factory, $mailer, $user)
+			->notifyState('x', [], [], null, 'Subject', 'Body', ['u1']);
+	}
+
 	public function testEnglishRecipientGetsEnglishSubject(): void {
 		$user = $this->createMock(IUser::class);
 		$user->method('getEMailAddress')->willReturn('en@example.org');
