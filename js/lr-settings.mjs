@@ -5,7 +5,7 @@ import { h, api, toast, l10n } from './lr-common.mjs';
 const { t: _t, n: _n } = l10n('leiterrunde');
 const LBL = {
 	'Leaders': _t('Leaders'), 'Board': _t('Board'), 'Treasurer': _t('Treasurer'),
-	'Training officers': _t('Training officers'), 'Conduct certificate access': _t('Conduct certificate access'),
+	'Training officers': _t('Training officers'),
 	'Leiterrunde admin': _t('Leiterrunde admin'),
 	'App access': _t('App access'), 'Read people': _t('Read people'), 'Write people': _t('Write people'),
 	'Import people': _t('Import people'), 'Delete people': _t('Delete people'),
@@ -23,10 +23,9 @@ const ROLE_DESCR = {
 	vorstand: _t('Leadership team / board'),
 	kasse: _t('Treasurer (female role)'),
 	schulung: _t('Responsible for records and checks'),
-	fz: _t('Only role with access to certificates of conduct'),
 	admin: _t('Full administration of the Leiterrunde app'),
 };
-const WARN_LABELS = { training: _t('Training'), hours: _t('Training hours'), finance: _t('Finances'), fz: _t('Conduct certificate access') };
+const WARN_LABELS = { training: _t('Training'), hours: _t('Training hours'), finance: _t('Finances') };
 
 async function rolesPage() {
 	const root = document.getElementById('lr-settings-roles');
@@ -104,7 +103,7 @@ async function rolesPage() {
 			p.setAttribute('d', 'M8 1a3 3 0 0 0-3 3v2H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-1V4a3 3 0 0 0-3-3zm-1.5 3a1.5 1.5 0 1 1 3 0v2h-3z');
 			p.setAttribute('fill', 'currentColor');
 			lock.append(p);
-			capCell.append(h('div', { class: 'lr-lockhint' }, lock, ' ' + _t('Locked to conduct certificate access')));
+			capCell.append(h('div', { class: 'lr-lockhint' }, lock, ' ' + _t('Locked permission')));
 		}
 		tr.append(capCell);
 		for (const r of cols) {
@@ -214,10 +213,10 @@ async function notifyPage() {
 	}
 	const roleIds = Object.keys(roles.roles);
 	const roleSels = {};
-	for (const [t, label] of [['training', WARN_LABELS.training], ['hours', WARN_LABELS.hours], ['finance', WARN_LABELS.finance], ['fz', _t('Certificates of conduct (locked: conduct certificate access)')]]) {
+	for (const [t, label] of [['training', WARN_LABELS.training], ['hours', WARN_LABELS.hours], ['finance', WARN_LABELS.finance]]) {
 		const boxes = roleIds.map(r => {
-			const c = h('input', { type: 'checkbox', disabled: t === 'fz' });
-			c.checked = t === 'fz' ? r === 'fz' : (JSON.parse(s['notify_roles_' + t] || '[]')).includes(r);
+			const c = h('input', { type: 'checkbox' });
+			c.checked = (JSON.parse(s['notify_roles_' + t] || '[]')).includes(r);
 			return c;
 		});
 		roleSels[t] = boxes;

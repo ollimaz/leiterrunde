@@ -20,6 +20,7 @@ class RoleSaveValidationTest extends TestCase {
 	private $groupManager;
 	private $appConfig;
 	private $saved = [];
+	private array $configValues = [];
 
 	protected function setUp(): void {
 		$dispatcher = $this->createMock(\OCP\EventDispatcher\IEventDispatcher::class);
@@ -32,11 +33,18 @@ class RoleSaveValidationTest extends TestCase {
 			static fn ($g) => str_starts_with($g, 'leiterrunde_'));
 		$this->appConfig = $this->createMock(\OCP\IAppConfig::class);
 		$this->saved = [];
-		$this->appConfig->method('getValueString')->willReturn('');
+		$this->appConfig->method('getValueString')->willReturnCallback(fn ($app, $key, $default = '') => $this->configValues[$key] ?? $default);
 		$this->appConfig->method('setValueString')->willReturnCallback(function ($app, $key, $value) {
 			$this->saved[$key] = $value;
 		});
 		$this->svc = new RoleService($this->appConfig, $modules, $this->groupManager);
+	}
+
+	public function testLegacyFzRoleIsIgnoredInStoredRoleGroups(): void {
+		$this->configValues['role_groups'] = json_encode(['fz' => ['leiterrunde_fz'], 'leiter' => ['leiterrunde_leiter']]);
+		$groups = $this->svc->roleGroups();
+		$this->assertArrayNotHasKey('fz', $groups);
+		$this->assertSame(['leiterrunde_leiter'], $groups['leiter']);
 	}
 
 	public function testValidSave(): void {
@@ -69,10 +77,9 @@ class RoleSaveValidationTest extends TestCase {
 		$this->svc->save(['leiter' => ['gibts_nicht']], []);
 	}
 
-	public function testFzLockEnforced(): void {
-		// fz.* ist in Core nicht mehr registriert (Schulungen-Modul) → kein Lock anwendbar
+	public function testLegacyFzRoleRejected(): void {
+		$this->expectException(\InvalidArgumentException::class);
 		$this->svc->save([], ['fz.read' => ['fz', 'admin']]);
-		$this->addToAssertionCount(1);
 	}
 
 	public function testAnyAllowed(): void {

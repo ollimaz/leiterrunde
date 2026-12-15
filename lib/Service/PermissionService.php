@@ -22,7 +22,6 @@ class PermissionService {
 	public const G_VORSTAND = 'leiterrunde_vorstand';
 	public const G_KASSE = 'leiterrunde_kasse';
 	public const G_SCHULUNG = 'leiterrunde_schulung';
-	public const G_FZ = 'leiterrunde_fz';
 	public const G_ADMIN = 'leiterrunde_admin';
 
 	public function __construct(

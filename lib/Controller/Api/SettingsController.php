@@ -156,20 +156,6 @@ class SettingsController extends ApiController {
 				$warnings[] = 'Rolle „' . $label . '" hat keine Gruppe zugeordnet.';
 			}
 		}
-		$fzMembers = [];
-		foreach ($roleGroups['fz'] ?? [] as $gid) {
-			foreach ($this->perm->groupMembers($gid) as $uid) {
-				$fzMembers[$uid] = true;
-			}
-		}
-		if (count($fzMembers) > 1) {
-			$warnings[] = 'The role "Conduct certificate access" has more than one member — review data privacy.';
-		}
-		foreach (array_keys($fzMembers) as $uid) {
-			if ($this->perm->isNcAdmin($uid)) {
-				$warnings[] = '„' . $uid . '" is Nextcloud admin and has conduct certificate access (hint).';
-			}
-		}
 		return $warnings;
 	}
 }

@@ -13,7 +13,7 @@ plus an extension API used by the companion module apps.
 ## Features
 
 - **People** — person records with addresses, birthdays, admin CSV import (also maps custom/module fields such as the Messdienerplan "Default Kirchort" column by name), configurable person statuses, sortable address list and a per-record audit log
-- **Roles & permissions** — fixed roles (`leiter`, `vorstand`, `kasse`, `schulung`, `fz`, `admin`) mapped to Nextcloud groups; capability matrix editable in the admin settings. `fz.read`/`fz.write` are locked to the `fz` role — not even Nextcloud admins can read certificates of conduct; the separate `fz.expiry.read` capability (module apps) exposes only the status and expiry date.
+- **Roles & permissions** — fixed roles (`leiter`, `vorstand`, `kasse`, `schulung`, `admin`) mapped to Nextcloud groups; capability matrix editable in the admin settings. Certificate-of-conduct access is not a global role anymore; it is controlled per training type in the Schulungen app.
 - **Document storage** — configurable storage user and path templates per document type (`nachweis`, `beleg`); pdf/jpg/png/heic up to 20 MB
 - **Notifications** — role-based recipients for approval and reminder notifications
 - **Dashboard widgets** — birthdays, training status, pending certificates, expenses and upcoming events (provided together with the module apps)
@@ -56,16 +56,15 @@ document storage, and mount the UI via `mountApp` from `js/lr-common.mjs`.
 
 ## Roles & permissions
 
-Fixed roles: `leiter`, `vorstand`, `kasse`, `schulung`, `fz`, `admin` plus the
+Fixed roles: `leiter`, `vorstand`, `kasse`, `schulung`, `admin` plus the
 pseudo-roles `any` (member of any role) and `nca` (only `app.access` +
 `settings.manage`). Assignment lives in `role_groups` (role → groups) and
 `role_caps` (capability → roles) in the app config; defaults come from
 `CapabilityDefinition.defaultRoles`.
 
 Admin settings (Administration → Leiterrunde): "Roles & permissions" (matrix with
-warnings: role without group, `fz` with more than one member, `fz` member is a
-Nextcloud admin), "Document storage", "Notifications" (role-based recipients
-`notify_roles_<type>`, `fz` fixed to the `fz` role), plus one page per module.
+warnings: role without group), "Document storage", "Notifications" (role-based recipients
+`notify_roles_<type>`), plus one page per module.
 
 ## API
 

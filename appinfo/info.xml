@@ -38,11 +38,13 @@ Die Modul-Apps Finanzen, Messdienerplan, Schulungen und Veranstaltungen ergänze
 			<step>OCA\Leiterrunde\Migration\MigrateNotifyRoles</step>
 			<step>OCA\Leiterrunde\Migration\DeriveBirthYear</step>
 			<step>OCA\Leiterrunde\Migration\PruneCsvCaps</step>
+			<step>OCA\Leiterrunde\Migration\PruneFzRole</step>
 		</post-migration>
 		<install>
 			<step>OCA\Leiterrunde\Migration\MigrateNotifyRoles</step>
 			<step>OCA\Leiterrunde\Migration\DeriveBirthYear</step>
 			<step>OCA\Leiterrunde\Migration\PruneCsvCaps</step>
+			<step>OCA\Leiterrunde\Migration\PruneFzRole</step>
 		</install>
 	</repair-steps>
 	<settings>

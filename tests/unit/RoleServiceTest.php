@@ -38,9 +38,10 @@ class RoleServiceTest extends TestCase {
 		}
 	}
 
-	public function testFzLocked(): void {
-		// fz.* Caps liegen im Schulungen-Modul; in Core sind sie nicht registriert
+	public function testCertificateRoleAndCapabilitiesAreRemoved(): void {
 		$this->assertArrayNotHasKey('fz.read', $this->caps());
+		$this->assertArrayNotHasKey('fz', \OCA\Leiterrunde\Service\RoleService::ROLES);
+		$this->assertArrayNotHasKey('fz', \OCA\Leiterrunde\Service\RoleService::DEFAULT_GROUPS);
 	}
 
 	public function testNcaOnlySettingsAndAccess(): void {

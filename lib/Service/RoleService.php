@@ -22,7 +22,6 @@ class RoleService {
 		'vorstand' => 'Board',
 		'kasse' => 'Treasurer',
 		'schulung' => 'Training officers',
-		'fz' => 'Conduct certificate access',
 		'admin' => 'Leiterrunde admin',
 	];
 
@@ -31,7 +30,6 @@ class RoleService {
 		'vorstand' => 'leiterrunde_vorstand',
 		'kasse' => 'leiterrunde_kasse',
 		'schulung' => 'leiterrunde_schulung',
-		'fz' => 'leiterrunde_fz',
 		'admin' => 'leiterrunde_admin',
 	];
 
@@ -46,6 +44,7 @@ class RoleService {
 	public function roleGroups(): array {
 		$raw = $this->appConfig->getValueString(Application::APP_ID, 'role_groups', '');
 		$map = $raw !== '' ? (json_decode($raw, true) ?: []) : [];
+		$map = array_intersect_key($map, self::ROLES);
 		foreach (self::DEFAULT_GROUPS as $role => $gid) {
 			$map[$role] ??= [$gid];
 		}
@@ -117,7 +116,7 @@ class RoleService {
 		}
 		foreach ($roleCaps as $capId => $roles) {
 			if (isset($locked[$capId]) && $roles !== $locked[$capId]) {
-				throw new \InvalidArgumentException('Permission ' . $capId . ' is locked to the fz role');
+				throw new \InvalidArgumentException('Permission ' . $capId . ' is locked');
 			}
 		}
 		$this->appConfig->setValueString(Application::APP_ID, 'role_groups', json_encode($roleGroups));

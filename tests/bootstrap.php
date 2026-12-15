@@ -15,6 +15,7 @@ if (!interface_exists(\OCP\IAppConfig::class)) {
 	eval('namespace OCP\\AppFramework; class App {}');
 	eval('namespace OCP\\AppFramework\\Bootstrap; interface IBootstrap {} interface IRegistrationContext {} interface IBootContext {}');
 	eval('namespace OCP\EventDispatcher; class Event {} interface IEventDispatcher { public function dispatchTyped(object $event): void; }');
+	eval('namespace OCP\Migration; interface IOutput {} interface IRepairStep {}');
 }
 
 if (!interface_exists(\OCP\IUser::class)) {

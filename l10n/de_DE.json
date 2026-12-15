@@ -106,7 +106,6 @@
         "Notes": "Notizen",
         "Notifications": "Benachrichtigungen",
         "Notify by email": "Per E-Mail benachrichtigen",
-        "Only role with access to certificates of conduct": "Einzige Rolle mit Zugriff auf Führungszeugnisse",
         "Open amount": "Offener Betrag",
         "Overdue": "Überfällig",
         "Overdue payments": "Überfällige Zahlungen",
@@ -170,7 +169,6 @@
         "Board": "Vorstand",
         "Treasurer": "Kasse",
         "Training officers": "Schulungsbeauftragte",
-        "Conduct certificate access": "FZ-Einsicht",
         "Leiterrunde admin": "Leiterrunde-Admin",
         "Certificates of conduct": "Führungszeugnisse",
         "Receipts": "Belege",
@@ -247,9 +245,6 @@
         "Remove": "Entfernen",
         "Unknown placeholder: ": "Unbekannter Platzhalter: ",
         "Preview: ": "Vorschau: ",
-        "Role–group assignment and permission matrix. Certificate-of-conduct permissions are locked to the “Conduct certificate access” role.": "Rollen-Gruppen-Zuordnung und Berechtigungsmatrix. FZ-Rechte sind fest auf die Rolle „FZ-Einsicht“ beschränkt.",
-        "Locked to conduct certificate access": "Fest auf FZ-Einsicht",
-        "Certificates of conduct (locked: conduct certificate access)": "FZ (fest: FZ-Einsicht)",
         "Leave empty to store files in the uploader’s own account.": "Leer lassen = Dateien landen beim Hochladenden.",
         "Waived": "Erlassen",
         "Navigation": "Navigation",
@@ -369,7 +364,9 @@
             "%n signiert",
             "%n signiert"
         ],
-        "Your bank details for expense payouts were changed by the treasury": "Deine Bankdaten für Auslagenerstattungen wurden von der Kasse geändert"
+        "Your bank details for expense payouts were changed by the treasury": "Deine Bankdaten für Auslagenerstattungen wurden von der Kasse geändert",
+        "Role–group assignment and permission matrix.": "Rollen-Gruppen-Zuordnung und Berechtigungsmatrix.",
+        "Locked permission": "Gesperrte Berechtigung"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
