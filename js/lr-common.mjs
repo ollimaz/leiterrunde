@@ -165,7 +165,7 @@ export function setupMobileNav(root) {
 }
 
 /**
- * mountApp({ appId, title, nav: [{route,label,cap,section,icon}], routes: {hash: fn}, defaultRoute })
+ * mountApp({ appId, title, nav: [{route,label,cap,section,icon,requiresPerson}], routes: {hash: fn}, defaultRoute })
  * Rendert NC-Layout: #app-navigation links, #app-content rechts.
  */
 
@@ -571,13 +571,14 @@ export function mountApp({ appId, title, nav, routes, defaultRoute, navigationHe
 	setupMobileNav(root);
 
 	const capAllowed = (cap, caps) => Array.isArray(cap) ? cap.some(c => (caps || {})[c]) : !!(caps || {})[cap];
+	const navAllowed = (item, ME) => (!item.cap || capAllowed(item.cap, ME.caps)) && (!item.requiresPerson || !!ME.person);
 
-	function renderNav(caps) {
+	function renderNav(ME) {
 		const navEl = document.getElementById('lr-nav');
 		navEl.textContent = '';
 		let lastSection = null;
 		for (const item of nav) {
-			if (item.cap && !capAllowed(item.cap, caps)) continue;
+			if (!navAllowed(item, ME)) continue;
 			if (item.section && item.section !== lastSection) {
 				lastSection = item.section;
 				navEl.append(h('li', { class: 'lr-nav-section' }, item.section));
@@ -600,8 +601,8 @@ export function mountApp({ appId, title, nav, routes, defaultRoute, navigationHe
 			}
 			put(header, await navigationHeader(ME, { api: (p, o) => api(appId, p, o), refresh: route }));
 		}
-		renderNav(ME.caps);
-		const allowed = nav.filter((i) => !i.cap || capAllowed(i.cap, ME.caps));
+		renderNav(ME);
+		const allowed = nav.filter(i => navAllowed(i, ME));
 		const navItem = nav.find((i) => i.route === defaultRoute);
 		const start = (navItem && !allowed.includes(navItem) && allowed[0]) ? allowed[0].route : defaultRoute;
 		if (!location.hash) history.replaceState(null, '', start);

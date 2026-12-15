@@ -71,7 +71,7 @@ function documentStub() {
 	return doc;
 }
 
-test('mountApp treats array capabilities as any-of and string capabilities as before', async () => {
+async function mountForMe(meData) {
 	const document = documentStub();
 	const listeners = {};
 	const toastErrors = [];
@@ -94,7 +94,7 @@ test('mountApp treats array capabilities as any-of and string capabilities as be
 		fetch: async () => ({
 			ok: true,
 			headers: { get: () => 'application/json' },
-			json: async () => ({ uid: 'u1', caps: { granted: true } }),
+			json: async () => meData,
 		}),
 		console,
 	});
@@ -108,17 +108,32 @@ test('mountApp treats array capabilities as any-of and string capabilities as be
 			{ route: '#/allowed', label: 'Allowed', cap: ['missing', 'granted'] },
 			{ route: '#/blocked', label: 'Blocked', cap: ['missing', 'other'] },
 			{ route: '#/string', label: 'String cap', cap: 'granted' },
+			{ route: '#/person', label: 'Person only', requiresPerson: true },
 		],
 		routes: {
 			'#/allowed': async () => {},
 			'#/blocked': async () => {},
 			'#/string': async () => {},
+			'#/person': async () => {},
 		},
 		defaultRoute: '#/allowed',
 	});
+	return { document, toastErrors };
+}
+
+test('mountApp treats array capabilities as any-of and string capabilities as before', async () => {
+	const { document, toastErrors } = await mountForMe({ uid: 'u1', caps: { granted: true } });
 	assert.deepEqual(toastErrors, []);
 	const navText = document.getElementById('lr-nav').textContent;
 	assert.match(navText, /Allowed/);
 	assert.match(navText, /String cap/);
 	assert.doesNotMatch(navText, /Blocked/);
+});
+
+test('mountApp hides person-only navigation without a linked person', async () => {
+	const unlinked = await mountForMe({ uid: 'u1', caps: {}, person: null });
+	assert.doesNotMatch(unlinked.document.getElementById('lr-nav').textContent, /Person only/);
+
+	const linked = await mountForMe({ uid: 'u1', caps: {}, person: { id: 1 } });
+	assert.match(linked.document.getElementById('lr-nav').textContent, /Person only/);
 });
