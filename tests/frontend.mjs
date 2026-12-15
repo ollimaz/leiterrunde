@@ -17,18 +17,20 @@ class ElementStub {
 		this.style = {};
 		this.dataset = {};
 		this.className = '';
+		this.value = '';
 		this.nodeType = 1;
 		this.listeners = {};
 		this.classList = {
 			add: (...names) => { this.className = [...new Set([...this.className.split(/\s+/).filter(Boolean), ...names])].join(' '); },
 			remove: (...names) => { this.className = this.className.split(/\s+/).filter(c => c && !names.includes(c)).join(' '); },
-			toggle: name => { this.classList[this.className.split(/\s+/).includes(name) ? 'remove' : 'add'](name); },
+			toggle: (name, force) => { const active = force !== undefined ? !!force : !this.className.split(/\s+/).includes(name); this.classList[active ? 'add' : 'remove'](name); },
 			contains: name => this.className.split(/\s+/).includes(name),
 		};
 	}
 	setAttribute(name, value) {
 		this.attrs[name] = String(value);
 		if (name === 'id') this.document.ids[String(value)] = this;
+		if (name === 'value') this.value = String(value);
 	}
 	addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
 	append(...items) { this.children.push(...items); }
@@ -136,4 +138,71 @@ test('mountApp hides person-only navigation without a linked person', async () =
 
 	const linked = await mountForMe({ uid: 'u1', caps: {}, person: { id: 1 } });
 	assert.match(linked.document.getElementById('lr-nav').textContent, /Person only/);
+});
+
+function allNodes(root, predicate = () => true) {
+	if (!root || typeof root !== 'object') return [];
+	return [...(predicate(root) ? [root] : []), ...(root.children || []).flatMap(child => allNodes(child, predicate))];
+}
+
+function fireClick(el) {
+	(el.listeners.click || []).forEach(fn => fn({ stopPropagation() {}, preventDefault() {} }));
+}
+
+test('listView supports clickable count chips, grouped sorting, result counts and reset', () => {
+	const document = documentStub();
+	const context = vm.createContext({
+		document,
+		OC: { generateUrl: p => p, getLocale: () => 'en', requestToken: '' },
+		window: {
+			t: (app, text) => text,
+			n: (app, one, many, count) => count === 1 ? one : many,
+			addEventListener() {},
+		},
+		sessionStorage: { getItem: () => null, setItem() {} },
+		console,
+	});
+	vm.runInContext(source, context);
+	const rows = [
+		{ name: 'Ok person', score: 0, bad: false },
+		{ name: 'Problem person', score: 2, bad: true },
+	];
+	const lv = context.listView({
+		filters: [{ key: 'state', label: 'Status', display: 'chips', options: [
+			{ value: '', label: 'All', count: items => items.length },
+			{ value: 'bad', label: 'Needs attention', count: items => items.filter(r => r.bad).length },
+		], apply: r => r.bad }],
+		sorts: [
+			{ key: 'state', group: 'Overall status', label: 'Least urgent first', labelDesc: 'Needs attention', dirs: [-1, 1], value: r => r.score },
+			{ key: 'name', group: 'Person', label: 'Name', value: r => r.name },
+		],
+		resultCount: (visible, total) => visible + ' of ' + total,
+		reset: 'Reset',
+		row: r => { const tr = document.createElement('tr'); tr.textContent = r.name; return tr; },
+	});
+	lv.setRows(rows);
+	const chips = allNodes(lv.el, n => n.classList?.contains('lr-chip'));
+	assert.equal(chips.length, 2);
+	assert.match(chips[0].textContent, /All/);
+	assert.match(chips[0].textContent, /2/);
+	assert.match(chips[1].textContent, /Needs attention/);
+	assert.match(chips[1].textContent, /1/);
+	const count = allNodes(lv.el, n => n.classList?.contains('lr-listcount'))[0];
+	assert.equal(count.textContent, '2 of 2');
+
+	fireClick(chips[1]);
+	assert.equal(count.textContent, '1 of 2');
+	assert.equal(chips[1].classList.contains('active'), true);
+	assert.equal(chips[0].classList.contains('active'), false);
+	assert.equal(allNodes(lv.el, n => n.tag === 'tr' && n.textContent === 'Problem person').length, 1);
+	assert.equal(allNodes(lv.el, n => n.tag === 'tr' && n.textContent === 'Ok person').length, 0);
+
+	const groupEls = allNodes(lv.el, n => n.tag === 'optgroup');
+	assert.deepEqual(groupEls.map(n => n.attrs.label), ['Overall status', 'Person']);
+	assert.equal(groupEls[0].children[0].attrs.value, 'state:-1');
+	assert.equal(groupEls[0].children[0].textContent, 'Needs attention');
+	const reset = allNodes(lv.el, n => n.tag === 'button' && n.textContent === 'Reset')[0];
+	fireClick(reset);
+	assert.equal(count.textContent, '2 of 2');
+	assert.equal(chips[0].classList.contains('active'), true);
 });

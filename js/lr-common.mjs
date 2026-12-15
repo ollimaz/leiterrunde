@@ -308,17 +308,19 @@ export function menuButton(label, items) {
  *
  * listView({
  *   scope, search: {placeholder, text: (row)=>string},
- *   filters: [{key, label, options:[{value,label}], apply:(row,val)=>bool}],
- *   sorts: [{key, label, value:(row)=>string|number, dir}],
+ *   filters: [{key, label, options:[{value,label,count?:(rows)=>number}], apply:(row,val)=>bool, display?}],
+ *   sorts: [{key, label, value:(row)=>string|number, dir, group?}],
+ *   resultCount: (visible,total)=>string, reset: string,
  *   headers: [...th], row: (r)=>tr, empty: string|Node,
  *   card: (r)=>Node — optional: render a .lr-cardsgrid of cards instead of a
  *         table (people-page style; good for entity browse lists),
  * })
  */
-export function listView({ scope = null, search = null, filters = [], sorts = [], headers = [], row = null, empty = null, card = null }) {
+export function listView({ scope = null, search = null, filters = [], sorts = [], headers = [], row = null, empty = null, card = null, resultCount = null, reset = null, sortLabel = null }) {
 	const vs = scope ? viewState('list:' + scope) : null;
 	const state = vs ? vs.get() : {};
 	const toolbar = h('div', { class: 'lr-search' });
+	let rows = [];
 	const persist = () => {
 		if (!vs) return;
 		vs.set({
@@ -337,18 +339,85 @@ export function listView({ scope = null, search = null, filters = [], sorts = []
 	}) : null;
 	if (searchEl) toolbar.append(searchEl);
 	const filterEls = filters.map(f => {
-		const sel = h('select', { 'aria-label': f.label, onchange: apply },
+		if (f.display === 'chips') {
+			let value = state.f?.[f.key] ?? '';
+			if (!f.options.some(o => o.value === value)) value = f.options[0]?.value ?? '';
+			const buttons = [];
+			const wrap = h('div', { class: 'lr-filterchips', role: 'group', 'aria-label': f.label });
+			const ctl = {
+				el: wrap,
+				get value() { return value; },
+				set value(v) { value = v; renderChips(); },
+				refresh() { renderChips(); },
+			};
+			const renderChips = () => {
+				f.options.forEach((o, i) => {
+					const btn = buttons[i];
+					btn.classList.toggle('active', value === o.value);
+					btn.setAttribute('aria-pressed', value === o.value ? 'true' : 'false');
+					const count = typeof o.count === 'function' ? o.count(rows) : null;
+					const content = [h('span', { class: 'lr-chip-label' }, o.label)];
+					if (count !== null && count !== undefined) content.push(h('span', { class: 'lr-chip-count' }, count));
+					btn.replaceChildren(...content);
+				});
+			};
+			for (const o of f.options) {
+				const btn = h('button', { type: 'button', class: 'lr-chip', onclick: () => { ctl.value = o.value; apply(); } });
+				buttons.push(btn);
+				wrap.append(btn);
+			}
+			toolbar.append(wrap);
+			renderChips();
+			return [f, ctl];
+		}
+		const select = h('select', { 'aria-label': f.label, onchange: apply },
 			...f.options.map(o => h('option', { value: o.value, selected: state.f?.[f.key] === o.value }, o.label)));
-		toolbar.append(sel);
-		return [f, sel];
+		toolbar.append(select);
+		return [f, {
+			el: select,
+			get value() { return select.value; },
+			set value(v) { select.value = v; },
+			refresh() {},
+		}];
 	});
-	const sortEl = sorts.length ? h('select', { 'aria-label': _t('Sort by'), onchange: apply },
-		...sorts.flatMap(s => (s.dirs || [1]).map(d =>
-			h('option', { value: s.key + ':' + d, selected: state.s === s.key + ':' + d }, d === 1 ? s.label : (s.labelDesc || s.label + ' ' + _t('(desc)'))))))
-		: null;
-	if (sortEl) toolbar.append(sortEl);
-	let rows = [];
+	const sortOption = (s, d) => h('option', { value: s.key + ':' + d, selected: state.s === s.key + ':' + d }, d === 1 ? s.label : (s.labelDesc || s.label + ' ' + _t('(desc)')));
+	let sortEl = null;
+	if (sorts.length) {
+		const sortChildren = [];
+		const groups = new Map();
+		for (const s of sorts) {
+			const options = (s.dirs || [1]).map(d => sortOption(s, d));
+			if (!s.group) {
+				sortChildren.push(...options);
+				continue;
+			}
+			if (!groups.has(s.group)) {
+				const group = h('optgroup', { label: s.group });
+				groups.set(s.group, group);
+				sortChildren.push(group);
+			}
+			groups.get(s.group).append(...options);
+		}
+		sortEl = h('select', { 'aria-label': sortLabel === true ? _t('Sort by') : (sortLabel || _t('Sort by')), onchange: apply }, ...sortChildren);
+	}
+	if (sortEl) {
+		const labelText = sortLabel === true ? _t('Sort by') : sortLabel;
+		toolbar.append(labelText ? h('label', { class: 'lr-listlabel' }, h('span', {}, labelText), sortEl) : sortEl);
+	}
+	const countEl = resultCount ? h('span', { class: 'lr-listcount' }) : null;
+	if (countEl) toolbar.append(countEl);
+	const resetEl = reset ? h('button', { type: 'button', class: 'lr-btn quiet lr-listreset', onclick: resetControls }, typeof reset === 'string' ? reset : _t('Reset')) : null;
+	if (resetEl) toolbar.append(resetEl);
 	const grid = card ? h('div', { class: 'lr-cardsgrid' }) : null;
+	function resetControls() {
+		if (searchEl) searchEl.value = '';
+		for (const [f, ctl] of filterEls) ctl.value = f.options?.[0]?.value ?? '';
+		if (sortEl) {
+			const first = sortEl.querySelector('option');
+			if (first) sortEl.value = first.value;
+		}
+		apply();
+	}
 	function apply() {
 		let out = [...rows];
 		const q = (searchEl?.value || '').trim().toLowerCase();
@@ -356,11 +425,13 @@ export function listView({ scope = null, search = null, filters = [], sorts = []
 		for (const [f, sel] of filterEls) {
 			if (f.apply && sel.value !== '') out = out.filter(r => f.apply(r, sel.value));
 		}
+		for (const [, sel] of filterEls) sel.refresh?.();
 		if (sortEl) {
 			const [k, dir] = sortEl.value.split(':');
 			const s = sorts.find(x => x.key === k);
 			if (s) out.sort((a, b) => (+dir) * String(s.value(a) ?? '').localeCompare(String(s.value(b) ?? ''), lrLocale(), { numeric: true }));
 		}
+		if (countEl) countEl.textContent = typeof resultCount === 'function' ? resultCount(out.length, rows.length) : out.length + ' / ' + rows.length;
 		if (grid) {
 			grid.textContent = '';
 			for (const r of out) grid.append(card(r));
@@ -374,7 +445,7 @@ export function listView({ scope = null, search = null, filters = [], sorts = []
 	const list = grid || h('table', { class: 'lr-table' },
 		h('thead', {}, h('tr', {}, ...headers.map(hh => hh?.nodeType ? hh : h('th', {}, hh)))), tbody);
 	return {
-		el: h('div', {}, (searchEl || filterEls.length || sortEl) ? toolbar : null, list, emptyEl),
+		el: h('div', {}, (searchEl || filterEls.length || sortEl || countEl || resetEl) ? toolbar : null, list, emptyEl),
 		setRows(r) { rows = r || []; apply(); },
 		apply,
 	};
