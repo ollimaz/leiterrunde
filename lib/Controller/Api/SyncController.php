@@ -39,6 +39,8 @@ class SyncController extends ApiController {
 	#[NoCSRFRequired]
 	#[NoAdminRequired]
 	#[BruteForceProtection(action: 'leiterrunde_sync')]
+	#[BruteForceProtection(action: 'leiterrunde_lookup')]
+	#[BruteForceProtection(action: 'leiterrunde_family_verify')]
 	public function index(): JSONResponse {
 		$body = (string)file_get_contents('php://input');
 		$ts = $this->request->getHeader('X-LR-Timestamp');
@@ -47,7 +49,7 @@ class SyncController extends ApiController {
 		$signer = new Signer($secret);
 		if ($secret === '' || !$signer->verify($body, $ts !== '' ? $ts : null, $sig !== '' ? $sig : null, time())) {
 			$res = new JSONResponse(['error' => 'invalid signature'], Http::STATUS_UNAUTHORIZED);
-			$res->throttle();
+			$res->throttle(['action' => 'leiterrunde_sync']);
 			return $res;
 		}
 		$payload = json_decode($body, true);
@@ -65,12 +67,22 @@ class SyncController extends ApiController {
 				if (($payload['action'] ?? '') === 'family_lookup') {
 					$res->throttle(['action' => 'leiterrunde_lookup']);
 				}
+				if (($payload['action'] ?? '') === 'family_verify') {
+					$res->throttle(['action' => 'leiterrunde_family_verify']);
+				}
 				return $res;
 			}
 			$regId = $handler->handle($payload);
 			return new JSONResponse(['ok' => true, 'registration_id' => $regId]);
 		} catch (\OCA\Leiterrunde\Exception\ApiException $e) {
-			return new JSONResponse(['error' => $e->getMessage()], $e->getStatus());
+			$res = new JSONResponse(['error' => $e->getMessage()], $e->getStatus());
+			if (($payload['action'] ?? '') === 'family_lookup') {
+				$res->throttle(['action' => 'leiterrunde_lookup']);
+			}
+			if (($payload['action'] ?? '') === 'family_verify') {
+				$res->throttle(['action' => 'leiterrunde_family_verify']);
+			}
+			return $res;
 		} catch (\Throwable $e) {
 			$this->logger->error('Leiterrunde Sync: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'internal error'], 500);
