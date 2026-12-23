@@ -118,49 +118,34 @@ path placeholders are deliberately not translated.
 
 ## Releasing
 
-Releases follow the [app store developer
-guide](https://nextcloudappstore.readthedocs.io/en/latest/developer.html) and
-are cut from `main` in every suite repo:
+Every suite repo releases itself through `.github/workflows/release.yml`.
+Bump the version on `main`, then push a matching annotated tag. The text below
+the first line of the tag message becomes the release notes:
 
 ```bash
-# 1. Version bump + tag
 sed -i 's|<version>OLD</version>|<version>NEW</version>|' appinfo/info.xml
 git commit -am 'chore: release vNEW'
-git tag -a vNEW -m vNEW && git push origin main --tags
-gh release create vNEW --title NEW --notes "…"
+git tag -a vNEW -m vNEW -m '* What changed'
+git push origin main vNEW
 ```
 
-GitHub's auto-generated archives have the wrong top-level folder, so the
-app-store tarball is built and signed manually. Requires the app certificate
-(`<appid>.key` + `<appid>.crt` in `~/.nextcloud/certificates/`) and the
-`master-nextcloud-1` dev container for `occ`:
+The workflow runs the tests and then waits for an approval under *Actions*.
+After the approval it signs the app, creates the GitHub release and publishes
+it in the [app store](https://apps.nextcloud.com). Do not create the GitHub
+release by hand. Release the core app first when a module needs its new version.
 
-```bash
-# 2. Stage the tagged code and sign inside the container (occ as www-data!)
-STAGE=/tmp/pkg && rm -rf $STAGE && mkdir -p $STAGE
-git archive --prefix=<appid>/ vNEW | tar -x -C $STAGE
-docker cp ~/.nextcloud/certificates/. master-nextcloud-1:/tmp/certs/
-docker cp $STAGE/. master-nextcloud-1:/tmp/pkg/
-docker exec master-nextcloud-1 bash -c 'chmod 644 /tmp/certs/* && chmod -R 777 /tmp/pkg &&
-  su -s /bin/bash www-data -c "php occ integrity:sign-app \
-    --privateKey=/tmp/certs/<appid>.key --certificate=/tmp/certs/<appid>.crt \
-    --path=/tmp/pkg/<appid>"'
-docker cp master-nextcloud-1:/tmp/pkg/<appid>/appinfo/signature.json \
-  $STAGE/<appid>/appinfo/signature.json
+The approval belongs to the environment `app-store` (*Settings > Environments*):
 
-# 3. Package, generate the store signature, attach to the GitHub release
-tar -czf ~/projects/dist/<appid>-NEW.tar.gz -C $STAGE <appid>
-openssl dgst -sha512 -sign ~/.nextcloud/certificates/<appid>.key \
-  ~/projects/dist/<appid>-NEW.tar.gz | openssl base64 -A
-gh release upload vNEW ~/projects/dist/<appid>-NEW.tar.gz -R ollimaz/<appid>
-docker exec master-nextcloud-1 rm -rf /tmp/certs /tmp/pkg && rm -rf $STAGE
-```
+- required reviewer, no bypass for administrators
+- deployments only from tags matching `v*`
+- secrets `APP_PRIVATE_KEY` (content of `<appid>.key`) and `APPSTORE_TOKEN`
+  (from the app store account). Set them in the environment, never as
+  repository secrets, because those are not protected by the approval.
 
-The signed `signature.json` must be inside the archive. Upload the release at
-<https://apps.nextcloud.com/developer/apps/releases/new> with the tarball's
-download URL and the base64 signature from step 3. (First-time registration
-additionally needs `echo -n <appid> | openssl dgst -sha512 -sign
-~/.nextcloud/certificates/<appid>.key | openssl base64`.)
+`.github/app-store.crt` is the public certificate of the app. It is part of
+every released archive and not a secret. If a private key ever leaks, revoke
+it as described in the [app store developer
+guide](https://nextcloudappstore.readthedocs.io/en/latest/developer.html).
 
 ## Development
 

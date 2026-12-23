@@ -21,6 +21,14 @@ class L10nTest extends TestCase {
 	private const APPS = ['leiterrunde', 'leiterrunde_schulungen', 'leiterrunde_finanzen', 'leiterrunde_veranstaltungen'];
 	private const BASE = self::TESTDIR . '/../../..';
 
+	/** The apps next to this one. A checkout of the core app alone (CI) only checks itself. */
+	private static function apps(): array {
+		return array_values(array_filter(
+			self::APPS,
+			static fn (string $app): bool => $app === 'leiterrunde' || is_dir(self::BASE . '/' . $app),
+		));
+	}
+
 	private function l10nDir(string $app): string {
 		return self::BASE . '/' . $app . '/l10n';
 	}
@@ -70,7 +78,7 @@ class L10nTest extends TestCase {
 	}
 
 	public function testCompletenessAndSync(): void {
-		foreach (self::APPS as $app) {
+		foreach (self::apps() as $app) {
 			$dir = $this->l10nDir($app);
 			$doc = json_decode(file_get_contents("$dir/de.json"), true, 512, JSON_THROW_ON_ERROR);
 			$map = $doc['translations'];
@@ -102,7 +110,7 @@ class L10nTest extends TestCase {
 		];
 		$checked = 0;
 		$problems = [];
-		foreach (self::APPS as $app) {
+		foreach (self::apps() as $app) {
 			foreach (['js', 'lib', 'templates'] as $dir) {
 				$root = self::BASE . "/$app/$dir";
 				$root = realpath($root) ?: $root;
