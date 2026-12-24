@@ -35,12 +35,16 @@ class SyncController extends ApiController {
 		parent::__construct(Application::APP_ID, $request, $logger);
 	}
 
+	/**
+	 * Only invalid signatures count towards the brute-force protection. All
+	 * families reach us through the one address of the website, so counting
+	 * signed lookups would lock everybody out after a handful of registrations.
+	 * The website limits lookups and code attempts per visitor and per code.
+	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
 	#[NoAdminRequired]
 	#[BruteForceProtection(action: 'leiterrunde_sync')]
-	#[BruteForceProtection(action: 'leiterrunde_lookup')]
-	#[BruteForceProtection(action: 'leiterrunde_family_verify')]
 	public function index(): JSONResponse {
 		$body = (string)file_get_contents('php://input');
 		$ts = $this->request->getHeader('X-LR-Timestamp');
@@ -63,26 +67,12 @@ class SyncController extends ApiController {
 			}
 			if ($handler instanceof \OCA\Leiterrunde\Module\ISyncHandlerV2) {
 				$result = $handler->handleV2($payload);
-				$res = new JSONResponse(['ok' => true] + $result);
-				if (($payload['action'] ?? '') === 'family_lookup') {
-					$res->throttle(['action' => 'leiterrunde_lookup']);
-				}
-				if (($payload['action'] ?? '') === 'family_verify') {
-					$res->throttle(['action' => 'leiterrunde_family_verify']);
-				}
-				return $res;
+				return new JSONResponse(['ok' => true] + $result);
 			}
 			$regId = $handler->handle($payload);
 			return new JSONResponse(['ok' => true, 'registration_id' => $regId]);
 		} catch (\OCA\Leiterrunde\Exception\ApiException $e) {
-			$res = new JSONResponse(['error' => $e->getMessage()], $e->getStatus());
-			if (($payload['action'] ?? '') === 'family_lookup') {
-				$res->throttle(['action' => 'leiterrunde_lookup']);
-			}
-			if (($payload['action'] ?? '') === 'family_verify') {
-				$res->throttle(['action' => 'leiterrunde_family_verify']);
-			}
-			return $res;
+			return new JSONResponse(['error' => $e->getMessage()], $e->getStatus());
 		} catch (\Throwable $e) {
 			$this->logger->error('Leiterrunde Sync: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'internal error'], 500);

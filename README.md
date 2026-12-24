@@ -85,7 +85,7 @@ Base path `/apps/leiterrunde/api`:
 `POST /apps/leiterrunde/api/sync` — the core app verifies
 `hash_hmac('sha256', "<raw-ts>\n<raw-body>", shared_secret)` (headers
 `X-LR-Signature`, `X-LR-Timestamp`; 300 s clock skew, `hash_equals`,
-brute-force throttling) and delegates to the registered `ISyncHandler`, or
+brute-force throttling for invalid signatures only) and delegates to the registered `ISyncHandler`, or
 replies `503 {"error":"Veranstaltungen-Modul nicht aktiv"}` when no sync-capable
 module is active.
 
