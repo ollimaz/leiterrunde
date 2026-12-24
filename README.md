@@ -129,7 +129,9 @@ git tag -a vNEW -m vNEW -m '* What changed'
 git push origin main vNEW
 ```
 
-The workflow runs the tests and then waits for an approval under *Actions*.
+The workflow runs the tests and a [Rafter](https://rafter.so) scan, and then waits
+for an approval under *Actions*. Every Rafter error or warning stops the release.
+Reviewed false positives go into `.rafter.yml`, each with a reason.
 After the approval it signs the app, creates the GitHub release and publishes
 it in the [app store](https://apps.nextcloud.com). Do not create the GitHub
 release by hand. Release the core app first when a module needs its new version.
@@ -141,6 +143,10 @@ The approval belongs to the environment `app-store` (*Settings > Environments*):
 - secrets `APP_PRIVATE_KEY` (content of `<appid>.key`) and `APPSTORE_TOKEN`
   (from the app store account). Set them in the environment, never as
   repository secrets, because those are not protected by the approval.
+
+The Rafter scan reads `RAFTER_API_KEY` from the environment `rafter`. Only `main`
+and `v*` tags can use it. A manual run of the workflow on `main` does the tests and
+the scan without releasing anything. Each scan counts towards the monthly quota.
 
 `.github/app-store.crt` is the public certificate of the app. It is part of
 every released archive and not a secret. If a private key ever leaks, revoke
