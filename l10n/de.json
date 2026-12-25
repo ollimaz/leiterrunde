@@ -366,7 +366,16 @@
     ],
     "Your bank details for expense payouts were changed by the treasury": "Deine Bankdaten für Auslagenerstattungen wurden von der Kasse geändert",
     "Role–group assignment and permission matrix.": "Rollen-Gruppen-Zuordnung und Berechtigungsmatrix.",
-    "Locked permission": "Gesperrte Berechtigung"
+    "Locked permission": "Gesperrte Berechtigung",
+    "From a CSV file, with a template to download.": "Aus einer CSV-Datei, mit Vorlage zum Herunterladen.",
+    "Back": "Zurück",
+    "Roles and permissions": "Rollen und Rechte",
+    "Settings": "Einstellungen",
+    "Names, colors and order of the statuses.": "Namen, Farben und Reihenfolge der Statuswerte.",
+    "Which person belongs to which Nextcloud account.": "Welche Person zu welchem Nextcloud-Konto gehört.",
+    "All people": "Alle Personen",
+    "Opens the Nextcloud administration.": "Öffnet die Nextcloud-Verwaltung.",
+    "Your own fields for people.": "Eigene Felder für Personen."
   },
   "pluralForm": "nplurals=2; plural=(n != 1);"
 }

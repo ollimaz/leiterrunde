@@ -42,9 +42,9 @@ function view(...nodes) {
 const NAV = [
 	{ route: '#/uebersicht', label: _t('Overview'), cap: null, icon: 'dashboard' },
 	{ route: '#/adressen', label: _t('People'), cap: 'persons.read', icon: 'people' },
-	{ route: '#/geburtstage', label: _t('Birthdays'), cap: 'persons.read', icon: 'gift' },
 	{ route: '#/dokumente', label: _t('Documents'), caps: ['documents.manage', 'documents.view'], icon: 'files' },
 	{ route: '#/meine', label: _t('My profile'), cap: null, icon: 'account' },
+	{ route: '#/einstellungen', label: _t('Settings'), caps: ['settings.manage', 'persons.write', 'persons.import'], icon: 'list' },
 ];
 
 function renderNav() {
@@ -54,7 +54,7 @@ function renderNav() {
 		const need = item.caps || (item.cap ? [item.cap] : []);
 		if (need.length && !need.some(c => ME.caps[c])) continue;
 		nav.append(h('li', {},
-			h('a', { href: item.route, class: location.hash === item.route ? 'active' : '' },
+			h('a', { href: item.route, class: location.hash === item.route || location.hash.startsWith(item.route + '/') ? 'active' : '' },
 				icon(item.icon), h('span', { class: 'lr-nav-label' }, item.label))));
 	}
 }
@@ -63,10 +63,16 @@ const routes = {
 	'': viewUebersicht,
 	'#/': viewUebersicht,
 	'#/adressen': viewAdressen,
-	'#/geburtstage': viewGeburtstage,
+	'#/adressen/geburtstage': viewGeburtstage,
+	'#/geburtstage': async () => { location.replace('#/adressen/geburtstage'); }, // old address
 	'#/dokumente': viewDokumente,
 	'#/dokument-neu': viewDokumentNeu,
 	'#/meine': viewMeine,
+	'#/einstellungen': viewEinstellungen,
+	'#/einstellungen/spalten': viewPersonColumns,
+	'#/einstellungen/status': viewPersonStatuses,
+	'#/einstellungen/konten': viewKontomapping,
+	'#/einstellungen/import': viewImport,
 	'#/uebersicht': viewUebersicht,
 };
 
@@ -151,10 +157,10 @@ async function viewPersonStatuses() {
 				await api('/settings', { method: 'PUT', json: { person_statuses: defs } });
 				ME = await api('/me');
 				toast(_t('Saved'), false);
-				await viewAdressen();
+				go('#/einstellungen');
 			} catch (e) { toast(e.message); }
 		} }, _t('Save')),
-		h('button', { class: 'lr-btn quiet', onclick: viewAdressen }, _t('Cancel')));
+		h('button', { class: 'lr-btn quiet', onclick: () => go('#/einstellungen') }, _t('Cancel')));
 }
 
 async function viewPersonColumns() {
@@ -180,10 +186,10 @@ async function viewPersonColumns() {
 			fields.push({ key: 'custom_' + i, label: '', type: 'text' }); render();
 		} }, _t('Add column')),
 		h('button', { class: 'lr-btn', onclick: async () => {
-			try { await api('/settings', { method: 'PUT', json: { person_fields: JSON.stringify(fields) } }); await viewAdressen(); }
+			try { await api('/settings', { method: 'PUT', json: { person_fields: JSON.stringify(fields) } }); toast(_t('Saved'), false); go('#/einstellungen'); }
 			catch (e) { toast(e.message); }
 		} }, _t('Save')),
-		h('button', { class: 'lr-btn quiet', onclick: viewAdressen }, _t('Cancel')));
+		h('button', { class: 'lr-btn quiet', onclick: () => go('#/einstellungen') }, _t('Cancel')));
 }
 
 const personStatuses = () => (ME.statuses && ME.statuses.length) ? ME.statuses : ['aktiv', 'nwl', 'inaktiv', 'ehemalig'];
@@ -230,8 +236,35 @@ function personCard(p) {
 		quick);
 }
 
+function peopleTabs(current) {
+	const tab = (hash, label) => h('button', { type: 'button', class: hash === current ? 'active' : '', 'aria-current': hash === current ? 'page' : 'false', onclick: () => go(hash) }, label);
+	return h('div', { class: 'lr-tabs' }, tab('#/adressen', _t('All people')), tab('#/adressen/geburtstage', _t('Birthdays')));
+}
+
+const settingsBack = () => h('a', { class: 'lr-btn quiet', href: '#/einstellungen' }, _t('Back'));
+
+async function viewEinstellungen() {
+	const items = [
+		ME.caps['settings.manage'] ? [_t('Person columns'), _t('Your own fields for people.'), '#/einstellungen/spalten'] : null,
+		ME.caps['settings.manage'] ? [_t('Person statuses'), _t('Names, colors and order of the statuses.'), '#/einstellungen/status'] : null,
+		ME.caps['persons.write'] ? [_t('Match accounts'), _t('Which person belongs to which Nextcloud account.'), '#/einstellungen/konten'] : null,
+		ME.caps['persons.import'] ? [_t('Import people'), _t('From a CSV file, with a template to download.'), '#/einstellungen/import'] : null,
+		window.OC?.isUserAdmin?.() ? [_t('Roles and permissions'), _t('Opens the Nextcloud administration.'), OC.generateUrl('/settings/admin/leiterrunde')] : null,
+	].filter(Boolean);
+	view(lrPageHeader({ title: _t('Settings') }),
+		h('div', { class: 'lr-cardsgrid' }, ...items.map(([title, meta, href]) => itemCard({ title, meta, href }))));
+}
+
+async function viewImport() {
+	const fields = (await api('/persons/fields')).map(f => f.plugin ? _t('Default Kirchort') : f.label).join(';');
+	view(lrPageHeader({ title: _t('Import people'), actions: [settingsBack()] }),
+		h('p', {}, _t('Import columns:'), ' ', h('code', {}, IMPORT_CSV_HEADER + (fields ? ';' + fields : ''))),
+		h('div', { class: 'lr-search' },
+			h('button', { class: 'lr-btn', onclick: importCsv }, _t('Import CSV')),
+			h('button', { class: 'lr-btn secondary', onclick: downloadCsvTemplate }, _t('Download template'))));
+}
+
 async function viewAdressen() {
-	const allFields = await api('/persons/fields');
 	const vs = viewState('adressen');
 	const st = vs.get();
 	const statusVal = st.status === undefined ? 'active' : st.status;
@@ -273,21 +306,9 @@ async function viewAdressen() {
 	};
 	search.addEventListener('input', () => { persist(); reload(); });
 	statusSel.addEventListener('change', () => { persist(); reload(); });
-	const menu = [];
-	if (ME.caps['settings.manage']) menu.push({ label: _t('Person columns'), onclick: viewPersonColumns });
-	if (ME.caps['settings.manage']) menu.push({ label: _t('Statuses'), onclick: viewPersonStatuses });
-	if (ME.caps['persons.import']) menu.push({ label: _t('Import CSV'), onclick: importCsv });
-	if (ME.caps['persons.write']) menu.push({ label: _t('Match accounts'), onclick: viewKontomapping });
-	if (ME.caps['persons.write']) menu.push({ label: _t('New person'), onclick: () => viewPersonForm(null) });
-	const actions = menu.length > 1
-		? [menuButton(_t('Actions'), menu)]
-		: menu.map(m => h('button', { class: 'lr-btn', onclick: m.onclick }, m.label));
-	const customCols = allFields.map(f => f.plugin ? _t('Default Kirchort') : f.label).join(';');
-	const importHint = ME.caps['persons.import'] ? h('p', { class: 'lr-small lr-muted' },
-		_t('Import columns:'), ' ', h('code', {}, IMPORT_CSV_HEADER + (customCols ? ';' + customCols : '')), ' ',
-		h('a', { href: '#', onclick: (e) => { e.preventDefault(); downloadCsvTemplate(); } }, _t('Download template'))) : null;
-	view(lrPageHeader({ title: _t('People'), actions }),
-		h('div', { class: 'lr-search' }, search, statusSel, sortSel), statusFlow(null), importHint, list);
+	const actions = ME.caps['persons.write'] ? [h('button', { class: 'lr-btn', onclick: () => viewPersonForm(null) }, _t('New person'))] : [];
+	view(lrPageHeader({ title: _t('People'), actions }), peopleTabs('#/adressen'),
+		h('div', { class: 'lr-search' }, search, statusSel, sortSel), statusFlow(null), list);
 	await reload();
 }
 
@@ -475,7 +496,7 @@ function importCsv() {
 		try {
 			const res = await api('/persons/import', { method: 'POST', body: fd });
 			toast(_t('Import: {created} new, {updated} updated, {skipped} skipped', { created: res.created, updated: res.updated, skipped: res.skipped }) + (res.errors.length ? ', ' + res.errors.length + ' ' + _t('Error') : ''), res.errors.length > 0);
-			route();
+			go('#/adressen');
 		} catch (e) { toast(e.message); }
 	});
 	input.click();
@@ -511,7 +532,7 @@ async function viewGeburtstage() {
 			: emptyState(_t('No birthdays in this period.')));
 	};
 	days.addEventListener('change', reload);
-	view(lrPageHeader({ title: _t('Birthdays') }), h('div', { class: 'lr-search' }, h('label', {}, _t('Days')), days), list);
+	view(lrPageHeader({ title: _t('People') }), peopleTabs('#/adressen/geburtstage'), h('div', { class: 'lr-search' }, h('label', {}, _t('Days')), days), list);
 	await reload();
 }
 
@@ -907,7 +928,7 @@ async function viewDokumentNeu() {
 
 async function viewKontomapping() {
 	const rows = await api('/persons/map-accounts');
-	const nodes = [lrPageHeader({ title: _t('Match accounts'), lede: _t('Links people to their Nextcloud account via an exact e-mail match. Links are saved permanently.') })];
+	const nodes = [lrPageHeader({ title: _t('Match accounts'), actions: [settingsBack()], lede: _t('Links people to their Nextcloud account via an exact e-mail match. Links are saved permanently.') })];
 	if (!rows.length) {
 		nodes.push(emptyState(_t('All people with an e-mail address are already linked.')));
 		view(...nodes);

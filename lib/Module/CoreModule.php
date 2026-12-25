@@ -89,7 +89,7 @@ class CoreModule implements IModule {
 					$items[] = ['label' => $p->getFirstName() . ' ' . $p->getLastName(), 'sublabel' => implode(' · ', $parts), 'date' => $next->format('Y-m-d'), 'age' => $age, 'days' => $diff];
 				}
 			}
-			$tiles[] = new OverviewTile('core.birthdays', $this->l10n->t('Birthdays (14 days)'), count($items) > 0 ? 'info' : 'ok', count($items), $items, '/apps/leiterrunde/#/geburtstage');
+			$tiles[] = new OverviewTile('core.birthdays', $this->l10n->t('Birthdays (14 days)'), count($items) > 0 ? 'info' : 'ok', count($items), $items, '/apps/leiterrunde/#/adressen/geburtstage');
 		}
 		if ($this->perm->has('persons.write', $uid)) {
 			$items = [];
