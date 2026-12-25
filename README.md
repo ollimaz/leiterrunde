@@ -1,33 +1,52 @@
 # Leiterrunde
 
-Internal administration app for a leader team ("Leiterrunde"): people management,
-roles & permissions, document storage, notifications, audit log and dashboard —
-plus an extension API used by the companion module apps.
+**Eine Nextcloud-App für Leiterrunden und Jugendgruppen:** Personen, Rollen, Dokumente und eine gemeinsame Übersicht. Weitere Apps ergänzen Veranstaltungen, Finanzen, Schulungen und den Messdienerplan. Alle Daten bleiben in eurer eigenen Nextcloud.
 
-| Companion app | Purpose |
+*English: a Nextcloud app to run a youth leader team, with people, roles, documents and an overview. The interface is available in German and English.*
+
+[Im Nextcloud App Store](https://apps.nextcloud.com/apps/leiterrunde) · [Alle Versionen](https://github.com/ollimaz/leiterrunde/releases) · [Änderungen](CHANGELOG.de.md) · [Fehler melden](https://github.com/ollimaz/leiterrunde/issues)
+
+![Übersicht mit offenen Aufgaben, Finanzen, Schulungsstand und Anmeldungen](.github/screenshots/uebersicht.png)
+
+## Was die App kann
+
+- **Übersicht:** Was ist zu erledigen, wie steht die Kasse, wer ist einsatzbereit? Alle installierten Apps liefern ihre Zahlen auf eine Seite.
+- **Personen:** Adressen, Funktionen, Status und eigene Felder. Vorhandene Listen lassen sich als CSV-Datei importieren.
+- **Geburtstage:** eine eigene Ansicht bei den Personen und auf dem Nextcloud-Dashboard.
+- **Dokumente zum Unterschreiben:** zum Beispiel ein Datenschutzformular. Unterschrieben wird durch Zeichnen, Tippen oder Hochladen, und ihr seht, wer noch fehlt.
+- **Mein Profil:** Jede Person sieht ihre eigenen Daten und offenen Dokumente.
+- **Rollen und Rechte:** Leitung, Vorstand, Kasse, Schulung und Admin. Ihr legt fest, wer was sehen und ändern darf.
+- **Änderungsprotokoll:** Bei jeder Person ist nachvollziehbar, wer was geändert hat.
+
+![Personen mit Funktion und Status](.github/screenshots/personen.png)
+
+## Die Apps der Leiterrunde
+
+| App | Wofür |
 |---|---|
-| [leiterrunde_schulungen](https://github.com/ollimaz/leiterrunde_schulungen) | Training records and certificates of conduct |
-| [leiterrunde_finanzen](https://github.com/ollimaz/leiterrunde_finanzen) | Bank accounts, payments and expenses |
-| [leiterrunde_veranstaltungen](https://github.com/ollimaz/leiterrunde_veranstaltungen) | Events and registrations with website sync |
-
-## Features
-
-- **People** — person records with addresses, birthdays, admin CSV import (also maps custom/module fields such as the Messdienerplan "Default Kirchort" column by name), configurable person statuses, sortable address list and a per-record audit log
-- **Roles & permissions** — fixed roles (`leiter`, `vorstand`, `kasse`, `schulung`, `admin`) mapped to Nextcloud groups; capability matrix editable in the admin settings. Certificate-of-conduct access is not a global role anymore; it is controlled per training type in the Schulungen app.
-- **Document storage** — configurable storage user and path templates per document type (`nachweis`, `beleg`); pdf/jpg/png/heic up to 20 MB
-- **Notifications** — role-based recipients for approval and reminder notifications
-- **Dashboard widgets** — birthdays, training status, pending certificates, expenses and upcoming events (provided together with the module apps)
-- **Signed sync endpoint** — `POST /apps/leiterrunde/api/sync`, verified with HMAC-SHA256 and delegated to sync handlers registered by module apps
-- **Module system** — `IModule` contract, provider interfaces and `ModuleRegistry` let companion apps register capabilities, document types and overview tiles
-
-## Requirements
-
-- Nextcloud 29 – 36
-- PHP 8.1+
+| [Leiterrunde](https://github.com/ollimaz/leiterrunde) | Personen, Rollen und Rechte, Dokumente. Grundlage für alle anderen Apps |
+| [Veranstaltungen](https://github.com/ollimaz/leiterrunde_veranstaltungen) | Freizeiten und Aktionen mit Anmeldungen, Familien, Nachrichten und Kiosk |
+| [Finanzen](https://github.com/ollimaz/leiterrunde_finanzen) | Auslagen, Zahlungseingänge, Bankkonten |
+| [Schulungen](https://github.com/ollimaz/leiterrunde_schulungen) | Nachweise, Führungszeugnisse, Erinnerungen |
+| [Messdienerplan](https://github.com/ollimaz/leiterrunde_messdienerplan) | Dienstplan mit Abfrage und automatischer Einteilung |
+| [Leiterrunde Anmeldung](https://github.com/ollimaz/leiterrunde-anmeldung) | WordPress-Plugin: Anmeldung auf eurer Website |
 
 ## Installation
 
-Clone into your Nextcloud `apps` (or `apps-extra`) directory and enable:
+Ihr braucht Nextcloud 29 bis 36.
+
+1. In Nextcloud als Administrator „Apps“ öffnen, nach „Leiterrunde“ suchen und die App installieren.
+2. Unter „Konten“ diese Gruppen anlegen und eure Leute zuordnen: `leiterrunde_leiter`, `leiterrunde_vorstand`, `leiterrunde_kasse`, `leiterrunde_schulung` und `leiterrunde_admin`. Habt ihr schon passende Gruppen, könnt ihr stattdessen diese den Rollen zuordnen.
+3. In den Verwaltungseinstellungen unter „Leiterrunde“ die Rollen, Rechte, Ablage der Dokumente und Benachrichtigungen prüfen.
+4. Danach die weiteren Apps installieren, die ihr braucht.
+
+Fehlt jemandem ein Menüpunkt, fehlt meist die Gruppe oder das Recht.
+
+## For developers
+
+This part is in English, like the source code.
+
+### Install from source
 
 ```bash
 cd /path/to/nextcloud/apps
@@ -35,11 +54,11 @@ git clone https://github.com/ollimaz/leiterrunde.git
 occ app:enable leiterrunde
 ```
 
-The role groups are created by a repair step on enable. Enable this core app
-**before** enabling any module app; module apps show a notice and their
-background jobs become no-ops when the core app is missing.
+Requires PHP 8.1 or newer. Enable this core app **before** any module app. Module apps show a notice and their background jobs do nothing while the core app is missing.
 
-## Extension contracts (`lib/Module/`)
+The core app stores uploaded documents through a configurable storage user and path templates per document type (`nachweis`, `beleg`; pdf, jpg, png, heic up to 20 MB). Modules plug in through the `IModule` contract and the `ModuleRegistry`.
+
+### Extension contracts (`lib/Module/`)
 
 Modules register via `RegisterModulesEvent` (listener in the module's
 `Application::register()`, referencing the event class as a string):
@@ -54,7 +73,7 @@ To add a new module: implement `IModule` + an event listener + optional
 (role-based, `lockedToRoles` for non-editable rights), a `DocumentType` for the
 document storage, and mount the UI via `mountApp` from `js/lr-common.mjs`.
 
-## Roles & permissions
+### Roles & permissions
 
 Fixed roles: `leiter`, `vorstand`, `kasse`, `schulung`, `admin` plus the
 pseudo-roles `any` (member of any role) and `nca` (only `app.access` +
@@ -66,7 +85,7 @@ Admin settings (Administration → Leiterrunde): "Roles & permissions" (matrix w
 warnings: role without group), "Document storage", "Notifications" (role-based recipients
 `notify_roles_<type>`), plus one page per module.
 
-## API
+### API
 
 Authentication: session + `requesttoken`, or HTTP Basic (app password) +
 `OCS-APIRequest: true`. Errors are returned as `{"error":"…"}`.
@@ -80,7 +99,7 @@ Base path `/apps/leiterrunde/api`:
 | PUT | `/persons/{id}`, `/settings`, `/settings/roles`, `/settings/storage` |
 | DELETE | `/persons/{id}` |
 
-## Sync protocol
+### Sync protocol
 
 `POST /apps/leiterrunde/api/sync` — the core app verifies
 `hash_hmac('sha256', "<raw-ts>\n<raw-body>", shared_secret)` (headers
@@ -104,7 +123,7 @@ curl -X POST -H "X-LR-Timestamp: $TS" -H "X-LR-Signature: $SIG" -d "$BODY" \
   https://cloud.example.com/index.php/apps/leiterrunde/api/sync
 ```
 
-## Localization
+### Localization
 
 Source strings are English; the maintained translation is German (informal
 "du", also used for `de_DE`). Other languages fall back to English. Only
@@ -116,7 +135,7 @@ Dates, numbers and money amounts follow the Nextcloud user's locale. Status
 codes stored in the database, CSV column headers, sync payloads and storage
 path placeholders are deliberately not translated.
 
-## Releasing
+### Releasing
 
 Every suite repo releases itself through `.github/workflows/release.yml`.
 Bump the version on `main`, then push a matching annotated tag. The text below
@@ -153,7 +172,7 @@ every released archive and not a secret. If a private key ever leaks, revoke
 it as described in the [app store developer
 guide](https://nextcloudappstore.readthedocs.io/en/latest/developer.html).
 
-## Development
+### Development
 
 Each app ships self-contained unit tests (OCP stubs, no Nextcloud bootstrap
 required):
@@ -166,6 +185,6 @@ cd tests && phpunit -c phpunit.xml
 translation, no orphaned entries exist, generated files are in sync and no
 German literals appear in the code.
 
-## License
+## Lizenz
 
 [AGPL-3.0-or-later](LICENSE)
