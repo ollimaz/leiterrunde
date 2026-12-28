@@ -6,7 +6,7 @@ Was sich für euch ändert. Ältere Versionen: https://github.com/ollimaz/leiter
 
 ### Neu
 
-- **Gruppen folgen dem Status:** Unter Einstellungen > Personenstatus legen Nextcloud-Administratoren je Status fest, zu welchen Nextcloud-Gruppen eine Person hinzugefügt und aus welchen sie entfernt wird. Das passiert von selbst, sobald eine Person den Status bekommt, auch beim Archivieren, beim CSV-Import und beim Verknüpfen eines Kontos. Im Änderungsprotokoll der Person steht, was sich geändert hat.
+- **Gruppen folgen dem Status:** Unter Einstellungen > Personenstatus legen Nextcloud-Administratoren die Nextcloud-Gruppen für jeden Status fest. Eine Person ist in diesen Gruppen, solange sie den Status hat. Wechselt er, fügt die App Gruppen von selbst hinzu und entfernt sie, und Gruppen, die beide Status haben, bleiben. Das gilt auch beim Archivieren, beim CSV-Import und beim Verknüpfen eines Kontos. Im Änderungsprotokoll der Person steht, was sich geändert hat.
 
 ## 0.0.16 – 2026-12-25
 

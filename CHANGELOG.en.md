@@ -6,7 +6,7 @@ What is new for the people using this app. Older versions: https://github.com/ol
 
 ### Added
 
-- **Groups follow the status:** Under Settings > Person statuses, Nextcloud administrators can choose for each status which Nextcloud groups a person is added to and removed from. It happens on its own as soon as a person gets the status, also when archiving, importing from CSV or linking an account. The change log of the person shows it.
+- **Groups follow the status:** Under Settings > Person statuses, Nextcloud administrators can choose the Nextcloud groups for each status. A person is in these groups while they have the status. When it changes, the app adds and removes groups on its own, and groups that both statuses have stay. This also works when archiving, importing from CSV or linking an account. The change log of the person shows it.
 
 ## 0.0.16 – 2026-12-25
 
