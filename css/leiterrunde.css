@@ -355,6 +355,7 @@
 .lr .lr-targets { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
 .lr .lr-targets h4 { margin: 0 0 2px; font-weight: normal; }
 .lr .lr-targets-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.lr .lr-statusgroups { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
 .lr .lr-check { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .lr .lr-check input { min-height: 0; width: auto; margin: 0; }
 

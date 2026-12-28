@@ -12,6 +12,7 @@ namespace OCA\Leiterrunde\Controller\Api;
 use OCA\Leiterrunde\AppInfo\Application;
 use OCA\Leiterrunde\Db\PersonMapper;
 use OCA\Leiterrunde\Exception\ApiException;
+use OCA\Leiterrunde\Exception\ForbiddenException;
 use OCA\Leiterrunde\Module\ModuleRegistry;
 use OCA\Leiterrunde\Service\DocumentStorageService;
 use OCA\Leiterrunde\Service\PermissionService;
@@ -19,6 +20,7 @@ use OCA\Leiterrunde\Service\RoleService;
 use OCP\IGroupManager;
 use OCP\IUserManager;
 use OCA\Leiterrunde\Service\SettingsService;
+use OCA\Leiterrunde\Service\StatusGroupService;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\JSONResponse;
@@ -36,6 +38,7 @@ class SettingsController extends ApiController {
 		private DocumentStorageService $docs,
 		private IGroupManager $groupManager,
 		private IUserManager $userManager,
+		private StatusGroupService $statusGroups,
 	) {
 		parent::__construct(Application::APP_ID, $request, $logger);
 	}
@@ -107,6 +110,32 @@ class SettingsController extends ApiController {
 			}
 			return $out;
 		});
+	}
+
+	/** Handing out groups is up to the Nextcloud administrators, so settings.manage alone is not enough. */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function statusGroups(): JSONResponse {
+		return $this->wrap(function () {
+			$this->requireNcAdmin();
+			return ['rules' => (object)$this->statusGroups->rules(), 'groups' => $this->statusGroups->selectableGroups()];
+		});
+	}
+
+	#[NoAdminRequired]
+	public function saveStatusGroups(): JSONResponse {
+		return $this->wrap(function () {
+			$this->requireNcAdmin();
+			$this->statusGroups->save($this->request->getParams()['rules'] ?? null);
+			return ['rules' => (object)$this->statusGroups->rules()];
+		});
+	}
+
+	private function requireNcAdmin(): void {
+		$this->perm->require('settings.manage');
+		if (!$this->perm->isNcAdmin()) {
+			throw new ForbiddenException('Only Nextcloud administrators can change this');
+		}
 	}
 
 	#[NoAdminRequired]

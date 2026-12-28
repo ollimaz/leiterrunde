@@ -21,6 +21,7 @@ use OCA\Leiterrunde\Service\PermissionService;
 use OCA\Leiterrunde\Service\PersonCsvParser;
 use OCA\Leiterrunde\Service\PersonRules;
 use OCA\Leiterrunde\Service\SettingsService;
+use OCA\Leiterrunde\Service\StatusGroupService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
@@ -59,6 +60,7 @@ class PersonsController extends ApiController {
 		private \OCA\Leiterrunde\Service\PersonFieldsService $personFields,
 		private SettingsService $settings,
 		private DocumentTargetService $docTargets,
+		private StatusGroupService $statusGroups,
 	) {
 		parent::__construct(Application::APP_ID, $request, $logger);
 	}
@@ -123,8 +125,9 @@ class PersonsController extends ApiController {
 			$p->setUpdatedAt(time());
 			$p = $this->mapper->insert($p);
 			$this->audit->diff('person', $p->getId(), null, ['_action' => 'created']);
+			$groups = $this->statusGroups->personChanged(null, $p);
 			$this->docTargets->syncPerson($p);
-			return new JSONResponse($this->withUser($p), Http::STATUS_CREATED);
+			return new JSONResponse($this->withUser($p) + ['group_changes' => $groups], Http::STATUS_CREATED);
 		});
 	}
 
@@ -167,8 +170,9 @@ class PersonsController extends ApiController {
 			$p->setUpdatedAt(time());
 			$p = $this->mapper->update($p);
 			$this->audit->diff('person', $p->getId(), $before, $p->jsonSerialize());
+			$groups = $this->statusGroups->personChanged($before, $p);
 			$this->docTargets->syncPerson($p);
-			return $this->withUser($p);
+			return $this->withUser($p) + ['group_changes' => $groups];
 		});
 	}
 
@@ -329,6 +333,7 @@ class PersonsController extends ApiController {
 					$person->setUpdatedAt(time());
 					$person = $this->mapper->update($person);
 					$this->audit->diff('person', $person->getId(), $before, $person->jsonSerialize());
+					$groups = $this->statusGroups->personChanged($before, $person);
 					$this->docTargets->syncPerson($person);
 					$updated++;
 				} else {
@@ -341,8 +346,12 @@ class PersonsController extends ApiController {
 					$person->setUpdatedAt(time());
 					$person = $this->mapper->insert($person);
 					$this->audit->diff('person', $person->getId(), null, ['_action' => 'created']);
+					$groups = $this->statusGroups->personChanged(null, $person);
 					$this->docTargets->syncPerson($person);
 					$created++;
+				}
+				if ($groups['failed'] !== []) {
+					$errors[] = ['line' => $line, 'message' => 'Groups not changed: ' . implode(', ', $groups['failed'])];
 				}
 			} catch (\Throwable $e) {
 				$errors[] = ['line' => $line, 'message' => $e->getMessage()];
@@ -488,8 +497,12 @@ class PersonsController extends ApiController {
 					$p->setUpdatedAt(time());
 					$this->mapper->update($p);
 					$this->audit->diff('person', $p->getId(), $before, $p->jsonSerialize());
+					$groups = $this->statusGroups->personChanged($before, $p);
 					$this->docTargets->syncPerson($p);
 					$applied++;
+					if ($groups['failed'] !== []) {
+						$errors[] = ['person_id' => $pid, 'message' => 'Groups not changed: ' . implode(', ', $groups['failed'])];
+					}
 				} catch (\OCP\AppFramework\Db\DoesNotExistException) {
 					$errors[] = ['person_id' => $pid, 'message' => 'Person not found'];
 				} catch (\Throwable $e) {

@@ -109,8 +109,38 @@ function personFieldValue(p, f) {
 
 const STATUS_COLORS = { ok: _t('Green'), info: _t('Blue'), warn: _t('Orange'), fail: _t('Red'), missing: _t('Grey') };
 
+/** "Added to: A, B" / "removed from: C" for a status rule or for what the server changed. */
+const groupText = (add, remove) => [
+	add?.length ? _t('added to {groups}', { groups: add.join(', ') }) : null,
+	remove?.length ? _t('removed from {groups}', { groups: remove.join(', ') }) : null,
+].filter(Boolean).join('; ');
+
+const statusGroupText = (status) => {
+	const rule = ME.status_groups?.[status];
+	return rule ? groupText(rule.add, rule.remove) : '';
+};
+
+/** Toast after saving a person, including the groups changed by the status. */
+function toastSaved(message, person) {
+	const c = person?.group_changes || {};
+	if (c.failed?.length) { toast(message + '. ' + _t('Groups not changed: {groups}', { groups: c.failed.join(', ') })); return; }
+	const text = c.no_account ? _t('No groups changed, because no Nextcloud account is linked.') : groupText(c.added, c.removed);
+	toast(text ? message + '. ' + _t('Nextcloud groups:') + ' ' + text : message, false);
+}
+
 async function viewPersonStatuses() {
-	const defs = statusDefs().map(d => ({ ...d }));
+	const sg = ME.isNcAdmin ? await api('/settings/status-groups') : null;
+	const defs = statusDefs().map(d => ({ ...d, groups: { add: [...(sg?.rules[d.key]?.add || [])], remove: [...(sg?.rules[d.key]?.remove || [])] } }));
+	const groupName = (gid) => sg.groups.find(g => g.gid === gid)?.display || gid;
+	const groupPicker = (d, action, label) => {
+		const own = d.groups[action];
+		const free = sg.groups.filter(g => !d.groups.add.includes(g.gid) && !d.groups.remove.includes(g.gid));
+		return h('div', { class: 'lr-targets-row' }, h('span', { class: 'lr-muted' }, label),
+			...own.map(gid => h('span', { class: 'lr-chip' }, groupName(gid),
+				h('button', { type: 'button', class: 'lr-chip-x', title: _t('Remove'), 'aria-label': _t('Remove') + ': ' + groupName(gid), onclick: () => { d.groups[action] = own.filter(x => x !== gid); renderRows(); } }, '×'))),
+			free.length ? h('select', { class: 'lr-addgroup', 'aria-label': label, onchange: e => { if (e.target.value) { own.push(e.target.value); renderRows(); } } },
+				h('option', { value: '' }, _t('Choose group…')), ...free.map(g => h('option', { value: g.gid }, g.display))) : null);
+	};
 	const rows = h('div', {});
 	const flow = h('div', { class: 'lr-statusflow' });
 	const refreshFlow = () => {
@@ -141,20 +171,29 @@ async function viewPersonStatuses() {
 				h('select', { 'aria-label': _t('Color'), onchange: e => { d.color = e.target.value; refresh(); } },
 					...Object.keys(STATUS_COLORS).map(c => h('option', { value: c, selected: d.color === c }, STATUS_COLORS[c]))),
 				preview,
-				h('button', { class: 'lr-btn quiet', disabled: locked || undefined, title: locked ? _t('Required status') : undefined, onclick: () => { defs.splice(i, 1); renderRows(); } }, _t('Remove'))));
+				h('button', { class: 'lr-btn quiet', disabled: locked || undefined, title: locked ? _t('Required status') : undefined, onclick: () => { defs.splice(i, 1); renderRows(); } }, _t('Remove')),
+				sg ? h('div', { class: 'lr-statusgroups' },
+					groupPicker(d, 'add', _t('Add to groups:')),
+					groupPicker(d, 'remove', _t('Remove from groups:'))) : null));
 		});
 		refreshFlow();
 	};
 	renderRows();
 	view(lrPageHeader({ title: _t('Person statuses') }),
 		h('p', { class: 'settings-hint' }, _t('One row per status: key (CSV/API value), display label, badge color. "aktiv" and "ehemalig" are required — new people start as aktiv, archiving sets ehemalig. Order defines the workflow.')),
+		sg ? h('p', { class: 'settings-hint' }, _t('Groups: as soon as a person gets a status, their linked Nextcloud account is added to and removed from the chosen groups. Nothing happens to people who already have the status. Everyone who may edit people can hand out these groups this way.')) : null,
 		flow,
 		rows,
-		h('button', { class: 'lr-btn secondary', onclick: () => { defs.push({ key: '', label: '', color: 'info' }); renderRows(); } }, _t('Add status')),
+		h('button', { class: 'lr-btn secondary', onclick: () => { defs.push({ key: '', label: '', color: 'info', groups: { add: [], remove: [] } }); renderRows(); } }, _t('Add status')),
 		' ',
 		h('button', { class: 'lr-btn', onclick: async () => {
 			try {
-				await api('/settings', { method: 'PUT', json: { person_statuses: defs } });
+				await api('/settings', { method: 'PUT', json: { person_statuses: defs.map(({ groups, ...d }) => d) } });
+				if (sg) {
+					// the server may have normalized the keys, the order is the same
+					const saved = (await api('/me')).status_defs;
+					await api('/settings/status-groups', { method: 'PUT', json: { rules: Object.fromEntries(saved.map((d, i) => [d.key, defs[i].groups])) } });
+				}
 				ME = await api('/me');
 				toast(_t('Saved'), false);
 				go('#/einstellungen');
@@ -246,7 +285,7 @@ const settingsBack = () => h('a', { class: 'lr-btn quiet', href: '#/einstellunge
 async function viewEinstellungen() {
 	const items = [
 		ME.caps['settings.manage'] ? [_t('Person columns'), _t('Your own fields for people.'), '#/einstellungen/spalten'] : null,
-		ME.caps['settings.manage'] ? [_t('Person statuses'), _t('Names, colors and order of the statuses.'), '#/einstellungen/status'] : null,
+		ME.caps['settings.manage'] ? [_t('Person statuses'), _t('Names, colors, order and groups of the statuses.'), '#/einstellungen/status'] : null,
 		ME.caps['persons.write'] ? [_t('Match accounts'), _t('Which person belongs to which Nextcloud account.'), '#/einstellungen/konten'] : null,
 		ME.caps['persons.import'] ? [_t('Import people'), _t('From a CSV file, with a template to download.'), '#/einstellungen/import'] : null,
 		window.OC?.isUserAdmin?.() ? [_t('Roles and permissions'), _t('Opens the Nextcloud administration.'), OC.generateUrl('/settings/admin/leiterrunde')] : null,
@@ -335,8 +374,8 @@ async function viewPersonDetail(id) {
 	if (ME.caps['persons.write']) actions.push(h('button', { class: 'lr-btn', onclick: () => viewPersonForm(p) }, _t('Edit')));
 	const menu = [];
 	if (p.status !== 'ehemalig' && ME.caps['persons.write']) menu.push({ label: _t('Archive'), onclick: async () => {
-		if (!confirm(_t('Archive {name}? The person is kept with status “ehemalig” and can be restored by editing.', { name: p.first_name + ' ' + p.last_name }))) return;
-		try { await api('/persons/' + id, { method: 'PUT', json: { status: 'ehemalig' } }); toast(_t('Archived'), false); go('#/adressen'); }
+		if (!confirm(_t('Archive {name}? The person is kept with status “ehemalig” and can be restored by editing.', { name: p.first_name + ' ' + p.last_name }) + (p.nc_user_id && statusGroupText('ehemalig') ? '\n\n' + _t('Nextcloud groups:') + ' ' + statusGroupText('ehemalig') : ''))) return;
+		try { toastSaved(_t('Archived'), await api('/persons/' + id, { method: 'PUT', json: { status: 'ehemalig' } })); go('#/adressen'); }
 		catch (e) { toast(e.message); }
 	} });
 	if (p.status === 'ehemalig' && ME.caps['persons.delete']) menu.push({ label: _t('Delete'), danger: true, onclick: async () => {
@@ -375,6 +414,7 @@ async function viewPersonDetail(id) {
 				phone: _t('Phone'), mobile: _t('Mobile'), street: _t('Street'), house_number: _t('House number'), zip: _t('Postcode'), city: _t('Place'),
 				birthdate: _t('Date of birth'), birth_year: _t('Birth year'), status: _t('Status'),
 				function_label: _t('Function'), notes: _t('Notes'), nc_user_id: _t('Nextcloud user'),
+				groups_added: _t('Groups added'), groups_removed: _t('Groups removed'),
 			};
 			const shown = (f, v) => (v === null || v === undefined || v === '') ? '' : (f === 'birthdate' ? formatDate(v) : (f === 'status' ? (BADGE_LABELS[v] || v) : v));
 			const audit = (await api('/persons/' + id + '/audit')).filter(a => a.field !== 'updated_at');
@@ -436,14 +476,22 @@ async function viewPersonForm(p) {
 	const statusSel = h('select', {},
 		...personStatuses().map(s =>
 			h('option', { value: s, selected: p && p.status === s }, statusLabelOf(s))));
-	const statusWrap = h('div', { class: 'lr-f col-4' }, h('label', { class: 'lr-flabel' }, _t('Status')), statusSel);
+	const statusHint = h('p', { class: 'lr-small lr-muted' });
+	const statusWrap = h('div', { class: 'lr-f col-4' }, h('label', { class: 'lr-flabel' }, _t('Status')), statusSel, statusHint);
 	const func = inp('function_label', { _label: _t('Function') }, 4);
 
 	let ncUid = p?.nc_user_id || null;
 	const picker = userPicker({
 		value: ncUid, label: p?.nc_user_display_name || ncUid,
-		onChange: (id) => { ncUid = id; },
+		onChange: (id) => { ncUid = id; refreshStatusHint(); },
 	});
+	// what saving will do to the groups of the linked account
+	const refreshStatusHint = () => {
+		const text = statusSel.value !== p?.status || ncUid !== (p?.nc_user_id || null) ? statusGroupText(statusSel.value) : '';
+		statusHint.textContent = !text ? '' : ncUid ? _t('When saving:') + ' ' + text : _t('Groups only change once a Nextcloud account is linked.');
+	};
+	statusSel.addEventListener('change', refreshStatusHint);
+	refreshStatusHint();
 	const userWrap = h('div', { class: 'lr-f col-6' },
 		h('label', { class: 'lr-flabel' }, _t('Nextcloud user')), picker,
 		h('p', { class: 'lr-small lr-muted' }, _t('Links this person to a Nextcloud account (used for “My profile”, notifications and own submissions). Without a selection, the person is matched by the email address of the Nextcloud account.')));
@@ -475,10 +523,9 @@ async function viewPersonForm(p) {
 		if (yearCb.checked) { body.birthdate = null; body.birth_year = by.value ? parseInt(by.value) : null; }
 		else { body.birthdate = bd.value || null; body.birth_year = null; }
 		try {
-			if (p) await api('/persons/' + p.id, { method: 'PUT', json: body });
-			else await api('/persons', { method: 'POST', json: body });
+			const saved = p ? await api('/persons/' + p.id, { method: 'PUT', json: body }) : await api('/persons', { method: 'POST', json: body });
 			draft?.clear();
-			toast(_t('Saved'), false);
+			toastSaved(_t('Saved'), saved);
 			go(p ? '#/adressen/' + p.id : '#/adressen');
 		} catch (e) { toast(e.message); }
 	} }, _t('Save'));

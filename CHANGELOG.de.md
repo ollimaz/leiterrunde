@@ -2,6 +2,12 @@
 
 Was sich für euch ändert. Ältere Versionen: https://github.com/ollimaz/leiterrunde/releases
 
+## 0.0.17 – 2026-12-28
+
+### Neu
+
+- **Gruppen folgen dem Status:** Unter Einstellungen > Personenstatus legen Nextcloud-Administratoren je Status fest, zu welchen Nextcloud-Gruppen eine Person hinzugefügt und aus welchen sie entfernt wird. Das passiert von selbst, sobald eine Person den Status bekommt, auch beim Archivieren, beim CSV-Import und beim Verknüpfen eines Kontos. Im Änderungsprotokoll der Person steht, was sich geändert hat.
+
 ## 0.0.16 – 2026-12-25
 
 ### Geändert

@@ -13,6 +13,7 @@ use OCA\Leiterrunde\AppInfo\Application;
 use OCA\Leiterrunde\Service\PermissionService;
 use OCA\Leiterrunde\Service\PersonFieldsService;
 use OCA\Leiterrunde\Service\SettingsService;
+use OCA\Leiterrunde\Service\StatusGroupService;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\JSONResponse;
@@ -28,6 +29,7 @@ class MeController extends ApiController {
 		private IAppManager $appManager,
 		private SettingsService $settings,
 		private PersonFieldsService $personFields,
+		private StatusGroupService $statusGroups,
 	) {
 		parent::__construct(Application::APP_ID, $request, $logger);
 	}
@@ -52,6 +54,7 @@ class MeController extends ApiController {
 				'field_defs' => $this->personFields->definitions(),
 				'statuses' => $this->settings->personStatuses(),
 				'status_defs' => $this->settings->personStatusDefs(),
+				'status_groups' => (object)($this->perm->has('persons.write') ? $this->statusGroups->rulesForDisplay() : []),
 			];
 		});
 	}

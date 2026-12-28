@@ -10,7 +10,7 @@ declare(strict_types=1);
 // minimale OCP-Stubs für Unit-Tests ohne Nextcloud-Bootstrap
 if (!interface_exists(\OCP\IAppConfig::class)) {
 	eval('namespace OCP; interface IAppConfig { public function getValueString(string $app, string $key, string $default = "", bool $lazy = false): string; public function setValueString(string $app, string $key, string $value, bool $sensitive = false): void; }');
-	eval('namespace OCP; interface IGroup { public function getGID(): string; public function getDisplayName(): string; public function getUsers(): array; }');
+	eval('namespace OCP; interface IGroup { public function getGID(): string; public function getDisplayName(): string; public function getUsers(): array; public function inGroup(\\OCP\\IUser $user): bool; public function addUser(\\OCP\\IUser $user): void; public function removeUser(\\OCP\\IUser $user): void; public function canAddUser(): bool; public function canRemoveUser(): bool; }');
 	eval('namespace OCP; interface IGroupManager { public function groupExists(string $gid): bool; public function isInGroup(string $uid, string $gid): bool; public function get(string $gid): ?\\OCP\\IGroup; public function search(string $search = ""): array; }');
 	eval('namespace OCP\\AppFramework; class App {}');
 	eval('namespace OCP\\AppFramework\\Bootstrap; interface IBootstrap {} interface IRegistrationContext {} interface IBootContext {}');

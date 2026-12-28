@@ -1,0 +1,168 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * SPDX-FileCopyrightText: 2026 Leiterrunde
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+namespace OCA\Leiterrunde\Tests\Unit;
+
+use OCA\Leiterrunde\Db\Person;
+use OCA\Leiterrunde\Exception\ApiException;
+use OCA\Leiterrunde\Service\AuditService;
+use OCA\Leiterrunde\Service\SettingsService;
+use OCA\Leiterrunde\Service\StatusGroupService;
+use OCP\IGroup;
+use OCP\IUser;
+use PHPUnit\Framework\TestCase;
+
+class StatusGroupServiceTest extends TestCase {
+	private string $stored = '';
+	/** @var array<string, string[]> gid => member uids */
+	private array $members = [];
+	/** @var string[] groups that cannot be changed (e.g. LDAP) */
+	private array $readOnly = [];
+	private array $audited = [];
+
+	protected function setUp(): void {
+		$this->members = ['admin' => ['anna'], 'leiter' => ['anna'], 'neu' => [], 'alt' => []];
+	}
+
+	private function service(): StatusGroupService {
+		$config = $this->createMock(\OCP\IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(fn () => $this->stored);
+		$config->method('setValueString')->willReturnCallback(function ($app, $key, $value) {
+			$this->stored = $value;
+			return true;
+		});
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('personStatuses')->willReturn(['aktiv', 'nwl', 'ehemalig']);
+		$groups = $this->createMock(\OCP\IGroupManager::class);
+		$groups->method('groupExists')->willReturnCallback(fn ($g) => isset($this->members[$g]));
+		$groups->method('get')->willReturnCallback(fn ($g) => isset($this->members[$g]) ? $this->group($g) : null);
+		$groups->method('search')->willReturnCallback(fn () => array_map($this->group(...), array_keys($this->members)));
+		$users = $this->createMock(\OCP\IUserManager::class);
+		$users->method('get')->willReturnCallback(function ($uid) {
+			if ($uid !== 'anna') {
+				return null;
+			}
+			$u = $this->createMock(IUser::class);
+			$u->method('getUID')->willReturn($uid);
+			return $u;
+		});
+		$audit = $this->createMock(AuditService::class);
+		$audit->method('diff')->willReturnCallback(function ($type, $id, $before, $after) {
+			$this->audited = $after;
+		});
+		return new StatusGroupService($config, $settings, $groups, $users, $audit, $this->createMock(\Psr\Log\LoggerInterface::class));
+	}
+
+	private function group(string $gid): IGroup {
+		$g = $this->createMock(IGroup::class);
+		$g->method('getGID')->willReturn($gid);
+		$g->method('getDisplayName')->willReturn(ucfirst($gid));
+		$g->method('canAddUser')->willReturn(!in_array($gid, $this->readOnly, true));
+		$g->method('canRemoveUser')->willReturn(!in_array($gid, $this->readOnly, true));
+		$g->method('inGroup')->willReturnCallback(fn (IUser $u) => in_array($u->getUID(), $this->members[$gid], true));
+		$g->method('addUser')->willReturnCallback(function (IUser $u) use ($gid) {
+			$this->members[$gid][] = $u->getUID();
+		});
+		$g->method('removeUser')->willReturnCallback(function (IUser $u) use ($gid) {
+			$this->members[$gid] = array_values(array_diff($this->members[$gid], [$u->getUID()]));
+		});
+		return $g;
+	}
+
+	private function person(string $status, ?string $uid = 'anna'): Person {
+		$p = new Person();
+		$p->setId(1);
+		$p->setStatus($status);
+		$p->setNcUserId($uid);
+		return $p;
+	}
+
+	public function testStatusChangeAddsAndRemovesGroups(): void {
+		$s = $this->service();
+		$s->save(['ehemalig' => ['add' => ['alt'], 'remove' => ['leiter']]]);
+		$r = $s->personChanged(['status' => 'aktiv', 'nc_user_id' => 'anna'], $this->person('ehemalig'));
+		$this->assertSame(['Alt'], $r['added']);
+		$this->assertSame(['Leiter'], $r['removed']);
+		$this->assertSame(['anna'], $this->members['alt']);
+		$this->assertSame([], $this->members['leiter']);
+		$this->assertSame(['groups_added' => 'Alt', 'groups_removed' => 'Leiter'], $this->audited);
+	}
+
+	public function testUnrelatedEditKeepsGroupsChangedByHand(): void {
+		$s = $this->service();
+		$s->save(['aktiv' => ['add' => ['neu']]]);
+		$s->personChanged(['status' => 'aktiv', 'nc_user_id' => 'anna'], $this->person('aktiv'));
+		$this->assertSame([], $this->members['neu']);
+	}
+
+	public function testNewPersonAndNewlyLinkedAccountGetTheGroups(): void {
+		$s = $this->service();
+		$s->save(['aktiv' => ['add' => ['neu', 'alt']]]);
+		$this->assertSame(['Neu', 'Alt'], $s->personChanged(null, $this->person('aktiv'))['added']);
+		$this->members['neu'] = [];
+		$this->assertSame(['Neu'], $s->personChanged(['status' => 'aktiv', 'nc_user_id' => null], $this->person('aktiv'))['added']);
+	}
+
+	public function testWithoutLinkedAccountNothingHappens(): void {
+		$s = $this->service();
+		$s->save(['aktiv' => ['add' => ['neu']]]);
+		$this->assertTrue($s->personChanged(null, $this->person('aktiv', null))['no_account']);
+		$this->assertFalse($s->personChanged(null, $this->person('nwl', null))['no_account']);
+		$this->assertSame([], $this->members['neu']);
+	}
+
+	public function testReadOnlyAndDeletedGroupsAreReported(): void {
+		$s = $this->service();
+		$s->save(['aktiv' => ['add' => ['neu', 'alt'], 'remove' => ['leiter']]]);
+		unset($this->members['neu']);
+		$this->readOnly = ['leiter'];
+		$r = $s->personChanged(null, $this->person('aktiv'));
+		$this->assertSame(['Alt'], $r['added']);
+		$this->assertSame(['neu', 'Leiter'], $r['failed']);
+	}
+
+	public function testAdminGroupIsNeverTouched(): void {
+		$s = $this->service();
+		$this->assertNotContains('admin', array_column($s->selectableGroups(), 'gid'));
+		$this->stored = '{"ehemalig":{"add":[],"remove":["admin"]}}';
+		$s->personChanged(null, $this->person('ehemalig'));
+		$this->assertSame(['anna'], $this->members['admin']);
+		$this->expectException(ApiException::class);
+		$s->save(['aktiv' => ['add' => ['admin']]]);
+	}
+
+	/** @dataProvider invalidRules */
+	public function testInvalidRulesAreRejected(mixed $rules): void {
+		$this->expectException(ApiException::class);
+		$this->service()->save($rules);
+	}
+
+	public static function invalidRules(): array {
+		return [
+			'no list' => ['x'],
+			'unknown status' => [['bogus' => ['add' => ['neu']]]],
+			'unknown group' => [['aktiv' => ['add' => ['gibtsnicht']]]],
+			'same group twice' => [['aktiv' => ['add' => ['neu'], 'remove' => ['neu']]]],
+			'groups no list' => [['aktiv' => ['add' => 'neu']]],
+		];
+	}
+
+	public function testDeletedGroupDoesNotBlockSaving(): void {
+		$s = $this->service();
+		$s->save(['aktiv' => ['add' => ['neu']]]);
+		unset($this->members['neu']);
+		$s->save(['aktiv' => ['add' => ['neu', 'alt']]]);
+		$this->assertSame(['neu', 'alt'], $s->rules()['aktiv']['add']);
+	}
+
+	public function testRulesOfRemovedStatusesAreIgnored(): void {
+		$this->stored = '{"weg":{"add":["neu"],"remove":[]}}';
+		$this->assertSame([], $this->service()->rules());
+	}
+}

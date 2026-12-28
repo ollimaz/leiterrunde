@@ -12,6 +12,7 @@
 
 - **Übersicht:** Was ist zu erledigen, wie steht die Kasse, wer ist einsatzbereit? Alle installierten Apps liefern ihre Zahlen auf eine Seite.
 - **Personen:** Adressen, Funktionen, Status und eigene Felder. Vorhandene Listen lassen sich als CSV-Datei importieren.
+- **Gruppen nach Status:** Bekommt eine Person einen neuen Status, wird ihr Nextcloud-Konto von selbst zu den passenden Gruppen hinzugefügt oder daraus entfernt. Die Regeln legt ein Nextcloud-Administrator fest.
 - **Geburtstage:** eine eigene Ansicht bei den Personen und auf dem Nextcloud-Dashboard.
 - **Dokumente zum Unterschreiben:** zum Beispiel ein Datenschutzformular. Unterschrieben wird durch Zeichnen, Tippen oder Hochladen, und ihr seht, wer noch fehlt.
 - **Mein Profil:** Jede Person sieht ihre eigenen Daten und offenen Dokumente.

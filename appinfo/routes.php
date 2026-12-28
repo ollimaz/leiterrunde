@@ -55,6 +55,8 @@ return [
 		['name' => 'Api\\Settings#regenerateSecret', 'url' => '/api/settings/secret/regenerate', 'verb' => 'POST'],
 		['name' => 'Api\\Settings#roles', 'url' => '/api/settings/roles', 'verb' => 'GET'],
 		['name' => 'Api\\Settings#saveRoles', 'url' => '/api/settings/roles', 'verb' => 'PUT'],
+		['name' => 'Api\\Settings#statusGroups', 'url' => '/api/settings/status-groups', 'verb' => 'GET'],
+		['name' => 'Api\\Settings#saveStatusGroups', 'url' => '/api/settings/status-groups', 'verb' => 'PUT'],
 		['name' => 'Api\\Settings#groups', 'url' => '/api/groups', 'verb' => 'GET'],
 		['name' => 'Api\\Settings#storage', 'url' => '/api/settings/storage', 'verb' => 'GET'],
 		['name' => 'Api\\Settings#saveStorage', 'url' => '/api/settings/storage', 'verb' => 'PUT'],
