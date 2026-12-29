@@ -2,7 +2,7 @@
 
 Was sich für euch ändert. Ältere Versionen: https://github.com/ollimaz/leiterrunde/releases
 
-## 0.0.17 – 2026-12-28
+## 0.0.17 – 2026-12-29
 
 ### Neu
 

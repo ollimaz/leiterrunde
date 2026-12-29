@@ -2,7 +2,7 @@
 
 What is new for the people using this app. Older versions: https://github.com/ollimaz/leiterrunde/releases
 
-## 0.0.17 – 2026-12-28
+## 0.0.17 – 2026-12-29
 
 ### Added
 
