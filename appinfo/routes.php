@@ -50,6 +50,23 @@ return [
 
 
 
+		['name' => 'Api\\Tasks#index', 'url' => '/api/task-lists', 'verb' => 'GET'],
+		['name' => 'Api\\Tasks#create', 'url' => '/api/task-lists', 'verb' => 'POST'],
+		['name' => 'Api\\Tasks#import', 'url' => '/api/task-lists/import', 'verb' => 'POST'],
+		['name' => 'Api\\Tasks#options', 'url' => '/api/task-options', 'verb' => 'GET'],
+		['name' => 'Api\\Tasks#folderPath', 'url' => '/api/task-options/folder-path', 'verb' => 'PUT'],
+		['name' => 'Api\\Tasks#createFolders', 'url' => '/api/task-lists/{id}/folders', 'verb' => 'POST'],
+		['name' => 'Api\\Tasks#show', 'url' => '/api/task-lists/{id}', 'verb' => 'GET'],
+		['name' => 'Api\\Tasks#update', 'url' => '/api/task-lists/{id}', 'verb' => 'PUT'],
+		['name' => 'Api\\Tasks#destroy', 'url' => '/api/task-lists/{id}', 'verb' => 'DELETE'],
+		['name' => 'Api\\Tasks#current', 'url' => '/api/task-lists/{id}/current', 'verb' => 'PUT'],
+		['name' => 'Api\\Tasks#order', 'url' => '/api/task-lists/{id}/order', 'verb' => 'PUT'],
+		['name' => 'Api\\Tasks#addTask', 'url' => '/api/task-lists/{id}/tasks', 'verb' => 'POST'],
+		['name' => 'Api\\Tasks#updateTask', 'url' => '/api/tasks/{tid}', 'verb' => 'PUT'],
+		['name' => 'Api\\Tasks#destroyTask', 'url' => '/api/tasks/{tid}', 'verb' => 'DELETE'],
+		['name' => 'Api\\Tasks#assign', 'url' => '/api/tasks/{tid}/people', 'verb' => 'POST'],
+		['name' => 'Api\\Tasks#unassign', 'url' => '/api/tasks/{tid}/people/{pid}', 'verb' => 'DELETE'],
+
 		['name' => 'Api\\Settings#show', 'url' => '/api/settings', 'verb' => 'GET'],
 		['name' => 'Api\\Settings#update', 'url' => '/api/settings', 'verb' => 'PUT'],
 		['name' => 'Api\\Settings#regenerateSecret', 'url' => '/api/settings/secret/regenerate', 'verb' => 'POST'],

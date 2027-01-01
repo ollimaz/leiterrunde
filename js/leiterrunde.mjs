@@ -42,6 +42,7 @@ function view(...nodes) {
 const NAV = [
 	{ route: '#/uebersicht', label: _t('Overview'), cap: null, icon: 'dashboard' },
 	{ route: '#/adressen', label: _t('People'), cap: 'persons.read', icon: 'people' },
+	{ route: '#/aufgaben', label: _t('Tasks'), cap: null, icon: 'clipboard' },
 	{ route: '#/dokumente', label: _t('Documents'), caps: ['documents.manage', 'documents.view'], icon: 'files' },
 	{ route: '#/meine', label: _t('My profile'), cap: null, icon: 'account' },
 	{ route: '#/einstellungen', label: _t('Settings'), caps: ['settings.manage', 'persons.write', 'persons.import'], icon: 'list' },
@@ -91,6 +92,8 @@ async function route() {
 	const personMatch = hash.match(/^#\/adressen\/(\d+)$/);
 	try {
 		if (personMatch) { await viewPersonDetail(parseInt(personMatch[1])); restoreScroll(); return; }
+		const tasks = window.LeiterrundeTasks?.route(hash, { api, view, go, ME });
+		if (tasks) { await tasks; restoreScroll(); return; }
 		const fn = routes[hash] || viewUebersicht;
 		await fn();
 		restoreScroll();
@@ -414,6 +417,7 @@ async function viewPersonDetail(id) {
 				birthdate: _t('Date of birth'), birth_year: _t('Birth year'), status: _t('Status'),
 				function_label: _t('Function'), notes: _t('Notes'), nc_user_id: _t('Nextcloud user'),
 				groups_added: _t('Groups added'), groups_removed: _t('Groups removed'),
+				task_added: _t('Task taken on'), task_removed: _t('Task given back'),
 			};
 			const shown = (f, v) => (v === null || v === undefined || v === '') ? '' : (f === 'birthdate' ? formatDate(v) : (f === 'status' ? (BADGE_LABELS[v] || v) : v));
 			const audit = (await api('/persons/' + id + '/audit')).filter(a => a.field !== 'updated_at');
@@ -795,6 +799,8 @@ async function viewMeine() {
 	} else {
 		nodes.push(h('p', {}, _t('Linked person') + ': ' + p.first_name + ' ' + p.last_name + ' (#' + p.id + ')'),
 			factsGrid(p),
+			ME.tasks?.length ? h('h2', { class: 'lr-section' }, _t('My tasks')) : null,
+			...(ME.tasks || []).map(t => itemCard({ title: t.title, href: '#/aufgaben', meta: t.description })),
 			await docRequestsSection());
 	}
 	const tiles = await api('/overview').catch(() => []);

@@ -17,12 +17,13 @@ Zentrale Verwaltung für die gesamte Runde:
 • Personenverzeichnis mit Status, Funktionen, eigenen Feldern, CSV-Import und Zuordnung zu Nextcloud-Konten
 • Pflichtdokumente (z. B. Datenschutzformular oder Nutzungsbedingungen) mit Unterschrifts-Anforderung – unterschrieben wird per Zeichnen, Tippen oder Datei-Upload, inklusive Zielgruppen, Statusübersicht und Nachverfolgung
 • Schulungs- und Führungszeugnis-Status pro Person
+• Aufgabenliste mit Zuständigkeiten, zum Eintragen reihum an einem Laptop oder jede Person für sich
 • Rechte- und Rollenverwaltung auf Basis von Nextcloud-Gruppen sowie vollständiges Änderungsprotokoll (Audit-Log)
 • Übersicht mit Kennzahlen und anstehenden Aufgaben aus allen Bereichen
 • „Mein Profil“ zeigt jeder Person ihre gesammelten Daten und ausstehenden Dokumente
 
 Die Modul-Apps Finanzen, Messdienerplan, Schulungen und Veranstaltungen ergänzen die Leiterrunde um ihre jeweiligen Bereiche und setzen diese App voraus.]]></description>
-	<version>0.0.17</version>
+	<version>0.0.18</version>
 	<licence>agpl</licence>
 	<author>Leiterrunde</author>
 	<namespace>Leiterrunde</namespace>

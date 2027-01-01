@@ -2,6 +2,16 @@
 
 What is new for the people using this app. Older versions: https://github.com/ollimaz/leiterrunde/releases
 
+## 0.0.18 – 2027-01-01
+
+### Added
+
+- **Task list:** The new menu item "Tasks" shows who does what in the team, with an explanation, the time needed and the number of people for each task. Paste your existing list from Excel, or start from last year's list. Everything can be changed: sections, order, tasks and numbers.
+- **Assign in turn:** Pass one laptop around. Everybody picks their name and takes on tasks. Or allow people to choose tasks themselves with their own account.
+- **Names in texts:** A task can have a placeholder such as `{vorstand}`. The privacy notice in the events app then always shows the current names (events app 0.0.52 or newer). Only people who manage the task lists can assign such a task.
+- **Nextcloud group per task:** Whoever has the task in the current list is in the group, and leaves it when they give the task back. Nextcloud administrators choose the group. This needs a linked account.
+- **Folder per task:** One click creates a folder in your team folder for every task. The list links to it, and next year's list keeps it.
+
 ## 0.0.17 – 2026-12-29
 
 ### Added

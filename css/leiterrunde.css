@@ -435,6 +435,43 @@
 .lr .lr-chip-x:hover { color: var(--color-main-text); }
 .lr .lr-pill { display: inline-flex; white-space: nowrap; border: 1px solid var(--color-border); border-radius: var(--border-radius-pill); padding: 0 8px; font-size: 12px; color: var(--color-text-maxcontrast); background: none; }
 
+/* ---------- task lists ---------- */
+.lr .lr-tasks .lr-btn-sm, .lr .lr-task-edit .lr-btn-sm { min-height: 28px; padding: 2px 8px; font-size: var(--font-size-small); }
+.lr .lr-tasks td { vertical-align: top; }
+.lr .lr-tasks .lr-task-section td { background: var(--color-background-hover); font-weight: 600; font-size: 15px; }
+.lr .lr-tasks .lr-task-what { min-width: 220px; }
+.lr .lr-task-folder { margin-left: 8px; }
+.lr .lr-task-desc { font-weight: 400; color: var(--color-text-maxcontrast); font-size: var(--font-size-small); line-height: 18px; white-space: pre-line; overflow-wrap: anywhere; max-width: 70ch; }
+.lr .lr-task-names { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.lr .lr-task-name { border-radius: var(--border-radius-pill); background: var(--color-background-dark); padding: 1px 10px; }
+.lr .lr-task-name.me { background: var(--color-primary-element-light); color: var(--color-primary-element-light-text); font-weight: 600; }
+.lr .lr-task-name.gone { text-decoration: line-through; color: var(--color-text-maxcontrast); }
+.lr .lr-task-who .lr-btn { margin-top: 4px; margin-left: -8px; }
+.lr .lr-task-edit { margin-bottom: 28px; }
+.lr .lr-task-edit-what { flex: 1 1 220px; min-width: 0; }
+.lr textarea.lr-task-paste { max-width: none; font-family: var(--lr-mono); font-size: 12px; white-space: pre; }
+.lr .lr-pick-group { margin-bottom: 28px; }
+.lr .lr-pick-group h2 { margin-bottom: 10px; }
+.lr .lr-pick.mine { border-color: var(--color-primary-element); box-shadow: inset 0 0 0 1px var(--color-primary-element); }
+.lr .lr-pick-sum { margin: 0 0 20px; font-size: 15px; }
+.lr .lr-round-title { font-size: 24px; line-height: 32px; font-weight: 600; margin: 0 0 12px; }
+.lr .lr-round-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 12px; margin-bottom: 24px; }
+.lr button.lr-round-name { flex-direction: column; min-height: 72px; font-size: 17px; }
+.lr button.lr-round-name.done { background: var(--color-background-dark); color: var(--color-main-text); }
+.lr .lr-round-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 12px 0; margin-bottom: 20px; background: var(--color-main-background); border-bottom: 1px solid var(--color-border); }
+.lr .lr-round-bar .lr-round-title { margin: 0; }
+.lr.lr-dialog { margin: auto; width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow-y: auto; padding: 20px 24px; border: 1px solid var(--color-border); border-radius: var(--border-radius-container); background: var(--color-main-background); color: var(--color-main-text); }
+.lr.lr-dialog.lr-dialog-tall { min-height: min(440px, calc(100vh - 64px)); }
+.lr.lr-dialog::backdrop { background: rgba(0, 0, 0, .4); }
+
+.lr .lr-cards .lr-tasks tbody tr { display: block; }
+.lr .lr-cards .lr-tasks tbody tr.lr-task-section td { font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--color-main-text); padding: 8px 10px; }
+.lr .lr-cards .lr-tasks .lr-task-what { min-width: 0; }
+.lr .lr-cards .lr-tasks td.lr-task-what::before, .lr .lr-cards .lr-tasks td.lr-task-who::before, .lr .lr-cards .lr-tasks td:has(> .lr-pill)::before, .lr .lr-cards .lr-tasks td:has(> .lr-badge)::before { content: none; }
+.lr .lr-cards .lr-tasks td:has(> .lr-pill), .lr .lr-cards .lr-tasks td.num:has(> .lr-badge) { display: inline-block; margin-right: 8px; }
+.lr .lr-cards .lr-tasks td.lr-muted.num { float: left; margin-right: 8px; }
+.lr .lr-cards .lr-tasks td:empty { display: none; }
+
 /* ---------- tabs ---------- */
 
 .lr .lr-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; border-bottom: 1px solid var(--color-border); margin: 0 0 16px; }
@@ -533,6 +570,12 @@
    opt out individually with .lr-no-print. */
 @media print {
 	@page { margin: 10mm; }
+	/* Nextcloud scrolls inside a fixed frame, which would print the first page only */
+	html, body, #content, .lr#leiterrunde-app, .lr #app-content, .lr #lr-view { position: static !important; display: block !important; width: auto !important; height: auto !important; max-height: none !important; min-height: 0 !important; margin: 0 !important; overflow: visible !important; }
+	.lr #app-content { padding: 0; }
+	.lr .lr-tasks tr { break-inside: avoid; }
+	.lr .lr-tasks td, .lr .lr-tasks th { padding: 4px 6px; }
+	.lr .lr-tasks .lr-task-what { min-width: 0; }
 	#header, .lr #app-navigation, .lr #app-navigation-toggle, .lr .lr-pagehead-actions,
 	.lr .lr-form, .lr .lr-btn, .lr .lr-menu, .lr .lr-no-print { display: none !important; }
 	.lr .lr-tablewrap { overflow: visible; max-height: none; border: 0; }

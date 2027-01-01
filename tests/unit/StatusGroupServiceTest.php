@@ -25,6 +25,8 @@ class StatusGroupServiceTest extends TestCase {
 	/** @var string[] groups that cannot be changed (e.g. LDAP) */
 	private array $readOnly = [];
 	private array $audited = [];
+	/** @var string[] groups of the tasks the person has */
+	private array $taskGroups = [];
 
 	protected function setUp(): void {
 		$this->members = ['admin' => ['anna'], 'leiter' => ['anna'], 'neu' => [], 'alt' => []];
@@ -32,7 +34,7 @@ class StatusGroupServiceTest extends TestCase {
 
 	private function service(): StatusGroupService {
 		$config = $this->createMock(\OCP\IAppConfig::class);
-		$config->method('getValueString')->willReturnCallback(fn () => $this->stored);
+		$config->method('getValueString')->willReturnCallback(fn ($app, $key) => $key === 'task_list_current' ? '1' : $this->stored);
 		$config->method('setValueString')->willReturnCallback(function ($app, $key, $value) {
 			$this->stored = $value;
 			return true;
@@ -56,7 +58,9 @@ class StatusGroupServiceTest extends TestCase {
 		$audit->method('diff')->willReturnCallback(function ($type, $id, $before, $after) {
 			$this->audited = $after;
 		});
-		return new StatusGroupService($config, $settings, $groups, $users, $audit, $this->createMock(\Psr\Log\LoggerInterface::class));
+		$tasks = $this->createMock(\OCA\Leiterrunde\Db\TaskPersonMapper::class);
+		$tasks->method('groupsOf')->willReturnCallback(fn () => $this->taskGroups);
+		return new StatusGroupService($config, $settings, $groups, $users, $audit, $this->createMock(\Psr\Log\LoggerInterface::class), $tasks);
 	}
 
 	private function group(string $gid): IGroup {
@@ -183,5 +187,15 @@ class StatusGroupServiceTest extends TestCase {
 	public function testRulesOfRemovedStatusesAreIgnored(): void {
 		$this->stored = '{"weg":["neu"]}';
 		$this->assertSame([], $this->service()->rules());
+	}
+
+	public function testGroupOfATaskStaysWhenTheStatusChanges(): void {
+		$s = $this->service();
+		$s->save(['aktiv' => ['leiter', 'neu']]);
+		$this->members['neu'] = ['anna'];
+		$this->taskGroups = ['neu'];
+		$this->assertSame(['Leiter'], $s->personChanged(['status' => 'aktiv', 'nc_user_id' => 'anna'], $this->person('nwl'))['removed']);
+		$this->assertSame(['Neu'], $s->personChanged(['status' => 'nwl', 'nc_user_id' => 'anna'], $this->person('ehemalig'))['removed'], 'whoever leaves loses it');
+		$this->assertSame(['Neu'], $s->personChanged(['status' => 'nwl', 'nc_user_id' => null], $this->person('nwl', 'ben'))['added'], 'newly linked account gets it');
 	}
 }

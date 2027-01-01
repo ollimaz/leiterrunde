@@ -11,6 +11,7 @@ namespace OCA\Leiterrunde\Service;
 
 use OCA\Leiterrunde\AppInfo\Application;
 use OCA\Leiterrunde\Db\Person;
+use OCA\Leiterrunde\Db\TaskPersonMapper;
 use OCA\Leiterrunde\Exception\ApiException;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
@@ -22,7 +23,7 @@ use Psr\Log\LoggerInterface;
  * Nextcloud groups a person is in while they have a status: {statusKey: [gid,...]}.
  *
  * On a status change the groups of the new status are added and those of the previous one removed,
- * except groups both have. Nothing happens on an unrelated edit, and groups that belong to neither
+ * except groups both have or a task in the current list still includes (see TaskGroupService). Nothing happens on an unrelated edit, and groups that belong to neither
  * status are left alone. Only the explicitly linked account is touched. The email fallback used elsewhere is not enough here: users can change their own address.
  */
 class StatusGroupService {
@@ -39,7 +40,18 @@ class StatusGroupService {
 		private IUserManager $userManager,
 		private AuditService $audit,
 		private LoggerInterface $logger,
+		private TaskPersonMapper $taskPeople,
 	) {
+	}
+
+	/** Groups of a status, and of the tasks in the current list as long as the person is in the team. @return string[] */
+	private function groupsFor(?string $status, int $personId): array {
+		$groups = $this->rules()[$status ?? ''] ?? [];
+		if ($status === null || in_array($status, TaskService::GONE, true)) {
+			return $groups;
+		}
+		$list = (int)$this->appConfig->getValueString(Application::APP_ID, TaskService::CURRENT, '0');
+		return array_values(array_unique([...$groups, ...($list === 0 ? [] : $this->taskPeople->groupsOf($personId, $list))]));
 	}
 
 	/** @return array<string, string[]> group ids per existing status, without empty ones */
@@ -124,9 +136,8 @@ class StatusGroupService {
 		if ($before !== null && ($before['status'] ?? null) === $p->getStatus() && $oldUid === $newUid) {
 			return $result;
 		}
-		$rules = $this->rules();
-		$old = $rules[$before['status'] ?? ''] ?? [];
-		$new = $rules[$p->getStatus()] ?? [];
+		$old = $this->groupsFor($before['status'] ?? null, $p->getId());
+		$new = $this->groupsFor($p->getStatus(), $p->getId());
 		$newUser = $newUid !== null ? $this->userManager->get($newUid) : null;
 		$oldUser = $oldUid === $newUid ? $newUser : ($oldUid !== null ? $this->userManager->get($oldUid) : null);
 		if ($newUser === null) {
@@ -142,6 +153,34 @@ class StatusGroupService {
 				$this->setMembership($oldUser, $gid, false, $p, $result);
 			}
 		}
+		$this->log($p, $result);
+		return $result;
+	}
+
+	/**
+	 * Add and remove groups of the linked account, for example for a task.
+	 * @param string[] $add
+	 * @param string[] $remove
+	 * @return array{added: string[], removed: string[], failed: string[], no_account: bool} group display names
+	 */
+	public function apply(Person $p, array $add, array $remove): array {
+		$result = ['added' => [], 'removed' => [], 'failed' => [], 'no_account' => false];
+		$user = $p->getNcUserId() !== null ? $this->userManager->get($p->getNcUserId()) : null;
+		if ($user === null) {
+			$result['no_account'] = $add !== [];
+			return $result;
+		}
+		foreach ($add as $gid) {
+			$this->setMembership($user, $gid, true, $p, $result);
+		}
+		foreach ($remove as $gid) {
+			$this->setMembership($user, $gid, false, $p, $result);
+		}
+		$this->log($p, $result);
+		return $result;
+	}
+
+	private function log(Person $p, array $result): void {
 		try {
 			$changes = array_filter([
 				'groups_added' => implode(', ', $result['added']),
@@ -151,7 +190,6 @@ class StatusGroupService {
 		} catch (\Throwable $e) {
 			$this->logger->warning('Change log of group changes failed for person ' . $p->getId() . ': ' . $e->getMessage());
 		}
-		return $result;
 	}
 
 	private function setMembership(IUser $user, string $gid, bool $member, Person $p, array &$result): void {
@@ -181,7 +219,7 @@ class StatusGroupService {
 			$result[$group->inGroup($user) !== $member ? 'failed' : ($member ? 'added' : 'removed')][] = $name;
 		} catch (\Throwable $e) {
 			$result['failed'][] = $name;
-			$this->logger->warning('Group change by status failed for person ' . $p->getId() . ', group ' . $gid . ': ' . $e->getMessage());
+			$this->logger->warning('Group change failed for person ' . $p->getId() . ', group ' . $gid . ': ' . $e->getMessage());
 		}
 	}
 

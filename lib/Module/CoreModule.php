@@ -44,6 +44,7 @@ class CoreModule implements IModule {
 			new CapabilityDefinition('audit.read', 'Read change log', 'Core', ['vorstand', 'admin']),
 			new CapabilityDefinition('documents.view', 'View required documents', 'Core', ['vorstand', 'admin']),
 			new CapabilityDefinition('documents.manage', 'Manage required documents', 'Core', ['vorstand', 'admin']),
+			new CapabilityDefinition('tasks.manage', 'Manage task lists', 'Core', ['vorstand', 'admin']),
 			new CapabilityDefinition('settings.manage', 'Manage settings', 'Core', ['admin', 'nca']),
 		];
 	}

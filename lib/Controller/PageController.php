@@ -35,6 +35,7 @@ class PageController extends Controller {
 		if (!$this->perm->has('app.access')) {
 			return new RedirectResponse($this->urlGenerator->linkToDefaultPageUrl());
 		}
+		Util::addScript(Application::APP_ID, 'tasks');
 		Util::addScript(Application::APP_ID, 'leiterrunde');
 		Util::addStyle(Application::APP_ID, 'leiterrunde');
 		return new TemplateResponse(Application::APP_ID, 'main', [], TemplateResponse::RENDER_AS_USER);

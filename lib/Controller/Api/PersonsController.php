@@ -22,6 +22,8 @@ use OCA\Leiterrunde\Service\PersonCsvParser;
 use OCA\Leiterrunde\Service\PersonRules;
 use OCA\Leiterrunde\Service\SettingsService;
 use OCA\Leiterrunde\Service\StatusGroupService;
+use OCA\Leiterrunde\Service\TaskGroupService;
+use OCA\Leiterrunde\Service\TaskService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
@@ -61,6 +63,8 @@ class PersonsController extends ApiController {
 		private SettingsService $settings,
 		private DocumentTargetService $docTargets,
 		private StatusGroupService $statusGroups,
+		private TaskService $tasks,
+		private TaskGroupService $taskGroups,
 	) {
 		parent::__construct(Application::APP_ID, $request, $logger);
 	}
@@ -181,6 +185,7 @@ class PersonsController extends ApiController {
 		return $this->wrap(function () use ($id) {
 			$this->perm->require('persons.delete');
 			$p = $this->mapper->find($id);
+			$this->taskGroups->around(fn () => $this->tasks->forgetPerson($id));
 			$this->mapper->delete($p);
 			$this->audit->diff('person', $id, null, ['_action' => 'deleted']);
 			return ['ok' => true];

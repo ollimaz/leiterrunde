@@ -14,6 +14,7 @@ use OCA\Leiterrunde\Service\PermissionService;
 use OCA\Leiterrunde\Service\PersonFieldsService;
 use OCA\Leiterrunde\Service\SettingsService;
 use OCA\Leiterrunde\Service\StatusGroupService;
+use OCA\Leiterrunde\Service\TaskService;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\JSONResponse;
@@ -30,6 +31,7 @@ class MeController extends ApiController {
 		private SettingsService $settings,
 		private PersonFieldsService $personFields,
 		private StatusGroupService $statusGroups,
+		private TaskService $tasks,
 	) {
 		parent::__construct(Application::APP_ID, $request, $logger);
 	}
@@ -51,6 +53,7 @@ class MeController extends ApiController {
 					['leiterrunde_schulungen', 'leiterrunde_finanzen', 'leiterrunde_veranstaltungen', 'leiterrunde_messdienerplan'],
 					fn ($a) => $this->appManager->isEnabledForAnyone($a))),
 				'person' => $person?->jsonSerialize(),
+				'tasks' => $person === null ? [] : $this->tasks->ofPerson($person->getId()),
 				'field_defs' => $this->personFields->definitions(),
 				'statuses' => $this->settings->personStatuses(),
 				'status_defs' => $this->settings->personStatusDefs(),
