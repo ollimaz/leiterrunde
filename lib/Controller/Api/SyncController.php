@@ -15,6 +15,7 @@ use OCA\Leiterrunde\Module\ISyncHandler;
 use OCA\Leiterrunde\Module\ModuleRegistry;
 
 use OCA\Leiterrunde\Service\Sync\Signer;
+use OCA\Leiterrunde\Service\Sync\SourceAddress;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\BruteForceProtection;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -33,6 +34,19 @@ class SyncController extends ApiController {
 		private ModuleRegistry $modules,
 	) {
 		parent::__construct(Application::APP_ID, $request, $logger);
+	}
+
+	/** Checks the address of a signed call and remembers it for the diagnostic page. */
+	private function fromKnownAddress(): bool {
+		$ip = $this->request->getRemoteAddress();
+		$ok = SourceAddress::allowed($ip, $this->settings->get('sync_allowed_ips'));
+		$key = $ok ? 'accepted' : 'rejected';
+		$seen = json_decode($this->settings->get('sync_source', '{}'), true);
+		$seen = is_array($seen) ? $seen : [];
+		if (($seen[$key]['ip'] ?? '') !== $ip || ($seen[$key]['at'] ?? 0) < time() - 3600) { // not with every call
+			$this->settings->set('sync_source', (string)json_encode([$key => ['ip' => $ip, 'at' => time()]] + $seen));
+		}
+		return $ok;
 	}
 
 	/**
@@ -55,6 +69,10 @@ class SyncController extends ApiController {
 			$res = new JSONResponse(['error' => 'invalid signature'], Http::STATUS_UNAUTHORIZED);
 			$res->throttle(['action' => 'leiterrunde_sync']);
 			return $res;
+		}
+		if (!$this->fromKnownAddress()) {
+			// 401, because the website keeps registrations and tries again then. After a 403 it gives up.
+			return new JSONResponse(['error' => 'address not allowed'], Http::STATUS_UNAUTHORIZED);
 		}
 		$payload = json_decode($body, true);
 		if (!is_array($payload)) {

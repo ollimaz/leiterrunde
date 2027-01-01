@@ -8,7 +8,7 @@ Was sich für euch ändert. Ältere Versionen: https://github.com/ollimaz/leiter
 
 - **Aufgabenliste:** Der neue Menüpunkt „Aufgaben“ zeigt, wer was in der Runde macht, mit Erklärung, Zeitaufwand und Personenzahl je Aufgabe. Fügt eure bisherige Liste aus Excel ein oder startet mit der Liste vom Vorjahr. Alles lässt sich ändern: Abschnitte, Reihenfolge, Aufgaben und Zahlen.
 - **Reihum eintragen:** Gebt einen Laptop herum. Jede Person tippt auf ihren Namen und übernimmt Aufgaben. Oder ihr erlaubt, dass sich alle mit ihrem eigenen Konto eintragen.
-- **Namen in Texten:** Eine Aufgabe kann einen Platzhalter wie `{vorstand}` haben. Die Datenschutzerklärung in der Veranstaltungs-App zeigt dann immer die aktuellen Namen (ab Version 0.0.53). So eine Aufgabe kann nur vergeben, wer die Aufgabenlisten verwaltet.
+- **Namen in Texten:** Eine Aufgabe kann einen Platzhalter wie `{vorstand}` haben. Die Datenschutzerklärung in der Veranstaltungs-App zeigt dann immer die aktuellen Namen (ab Version 0.0.54). So eine Aufgabe kann nur vergeben, wer die Aufgabenlisten verwaltet.
 - **Nextcloud-Gruppe je Aufgabe:** Wer die Aufgabe in der aktuellen Liste hat, ist in der Gruppe und verlässt sie, wenn die Aufgabe abgegeben wird. Die Gruppe wählen Nextcloud-Administratoren aus. Dafür muss das Konto verknüpft sein.
 - **Ordner je Aufgabe:** Ein Klick legt für jede Aufgabe einen Ordner in eurem Teamordner an. Die Liste verlinkt ihn, und die Liste vom nächsten Jahr behält ihn.
 
