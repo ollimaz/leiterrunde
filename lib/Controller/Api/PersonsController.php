@@ -13,6 +13,7 @@ use OCA\Leiterrunde\AppInfo\Application;
 use OCA\Leiterrunde\Db\AuditMapper;
 use OCA\Leiterrunde\Db\Person;
 use OCA\Leiterrunde\Db\PersonMapper;
+use OCA\Leiterrunde\Event\TaskNamesEvent;
 use OCA\Leiterrunde\Exception\ApiException;
 use OCA\Leiterrunde\Exception\NotFoundException;
 use OCA\Leiterrunde\Service\AuditService;
@@ -28,6 +29,7 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IRequest;
 use Psr\Log\LoggerInterface;
 
@@ -65,8 +67,16 @@ class PersonsController extends ApiController {
 		private StatusGroupService $statusGroups,
 		private TaskService $tasks,
 		private TaskGroupService $taskGroups,
+		private IEventDispatcher $dispatcher,
 	) {
 		parent::__construct(Application::APP_ID, $request, $logger);
+	}
+
+	/** Other texts show the names of people with a task. */
+	private function namesChanged(array $before, Person $p): void {
+		if ([$before['first_name'], $before['last_name'], $before['status']] !== [$p->getFirstName(), $p->getLastName(), $p->getStatus()]) {
+			$this->dispatcher->dispatchTyped(new TaskNamesEvent());
+		}
 	}
 
 	#[NoAdminRequired]
@@ -176,6 +186,7 @@ class PersonsController extends ApiController {
 			$this->audit->diff('person', $p->getId(), $before, $p->jsonSerialize());
 			$groups = $this->statusGroups->personChanged($before, $p);
 			$this->docTargets->syncPerson($p);
+			$this->namesChanged($before, $p);
 			return $this->withUser($p) + ['group_changes' => $groups];
 		});
 	}
@@ -188,6 +199,7 @@ class PersonsController extends ApiController {
 			$this->taskGroups->around(fn () => $this->tasks->forgetPerson($id));
 			$this->mapper->delete($p);
 			$this->audit->diff('person', $id, null, ['_action' => 'deleted']);
+			$this->dispatcher->dispatchTyped(new TaskNamesEvent());
 			return ['ok' => true];
 		});
 	}
@@ -340,6 +352,7 @@ class PersonsController extends ApiController {
 					$this->audit->diff('person', $person->getId(), $before, $person->jsonSerialize());
 					$groups = $this->statusGroups->personChanged($before, $person);
 					$this->docTargets->syncPerson($person);
+					$this->namesChanged($before, $person);
 					$updated++;
 				} else {
 					$person = new Person();

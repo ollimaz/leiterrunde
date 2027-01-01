@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Leiterrunde\Controller\Api;
 
 use OCA\Leiterrunde\AppInfo\Application;
+use OCA\Leiterrunde\Event\TaskNamesEvent;
 use OCA\Leiterrunde\Exception\ForbiddenException;
 use OCA\Leiterrunde\Service\PermissionService;
 use OCA\Leiterrunde\Service\StatusGroupService;
@@ -19,6 +20,7 @@ use OCA\Leiterrunde\Service\TaskService;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IRequest;
 use Psr\Log\LoggerInterface;
 
@@ -32,6 +34,7 @@ class TasksController extends ApiController {
 		private TaskGroupService $groups,
 		private TaskFolderService $folders,
 		private StatusGroupService $statusGroups,
+		private IEventDispatcher $dispatcher,
 	) {
 		parent::__construct(Application::APP_ID, $request, $logger);
 	}
@@ -39,6 +42,7 @@ class TasksController extends ApiController {
 	/** Change a list, keep the Nextcloud groups in line and show the list again. @param callable(): int $change returns the id of the list */
 	private function change(callable $change): array {
 		[$list, $groups] = $this->groups->around($change);
+		$this->dispatcher->dispatchTyped(new TaskNamesEvent());
 		return $this->tasks->show($list) + ['group_changes' => $groups];
 	}
 
@@ -64,7 +68,9 @@ class TasksController extends ApiController {
 	public function create(string $title = '', ?int $copy_from = null, bool $with_people = false): JSONResponse {
 		return $this->wrap(function () use ($title, $copy_from, $with_people) {
 			$this->perm->require('tasks.manage');
-			return ['id' => $this->groups->around(fn () => $this->tasks->createList($title, $copy_from, $with_people)->getId())[0]];
+			$id = $this->groups->around(fn () => $this->tasks->createList($title, $copy_from, $with_people)->getId())[0];
+			$this->dispatcher->dispatchTyped(new TaskNamesEvent());
+			return ['id' => $id];
 		});
 	}
 
@@ -72,7 +78,9 @@ class TasksController extends ApiController {
 	public function import(string $title = '', array $rows = []): JSONResponse {
 		return $this->wrap(function () use ($title, $rows) {
 			$this->perm->require('tasks.manage');
-			return $this->tasks->import($title, $rows);
+			$result = $this->tasks->import($title, $rows);
+			$this->dispatcher->dispatchTyped(new TaskNamesEvent());
+			return $result;
 		});
 	}
 
@@ -101,6 +109,7 @@ class TasksController extends ApiController {
 		return $this->wrap(function () use ($id) {
 			$this->perm->require('tasks.manage');
 			$this->groups->around(fn () => $this->tasks->deleteList($id));
+			$this->dispatcher->dispatchTyped(new TaskNamesEvent());
 			return ['ok' => true];
 		});
 	}
