@@ -45,6 +45,8 @@ class CoreModule implements IModule {
 			new CapabilityDefinition('documents.view', 'View required documents', 'Core', ['vorstand', 'admin']),
 			new CapabilityDefinition('documents.manage', 'Manage required documents', 'Core', ['vorstand', 'admin']),
 			new CapabilityDefinition('tasks.manage', 'Manage task lists', 'Core', ['vorstand', 'admin']),
+			new CapabilityDefinition('calendar.write', 'Manage dates, rooms and cars', 'Core', ['vorstand', 'admin']),
+			new CapabilityDefinition('calendar.book', 'Book rooms and cars', 'Core', ['any']),
 			new CapabilityDefinition('settings.manage', 'Manage settings', 'Core', ['admin', 'nca']),
 		];
 	}

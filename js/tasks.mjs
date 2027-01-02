@@ -11,7 +11,7 @@
 import './lr-common.mjs'; // sets window.LeiterrundeUI
 
 const UI = window.LeiterrundeUI;
-const { h, toast, lrPageHeader, field, checkField, formActions, emptyState, menuButton, personMultiSelect, viewState, enhanceTables } = UI;
+const { h, toast, lrPageHeader, field, checkField, formActions, emptyState, menuButton, personMultiSelect, viewState, enhanceTables, dialog } = UI;
 const { t: _t, n: _n } = UI.l10n('leiterrunde');
 
 const EFFORT = { A: _t('A · a lot of time'), B: _t('B · some time'), C: _t('C · little time') };
@@ -124,16 +124,6 @@ const description = (t) => (t.description ? h('div', { class: 'lr-task-desc' }, 
 
 /** Opens the folder of the task in Files. */
 const folderLink = (t) => (t.folder ? h('a', { class: 'lr-task-folder lr-small lr-no-print', href: t.folder, target: '_blank', rel: 'noopener', 'aria-label': _t('Folder') + ': ' + t.title }, _t('Folder')) : null);
-
-function dialog(title, body, actions, cls = '') {
-	const box = h('dialog', { class: 'lr lr-dialog ' + cls, 'aria-label': title });
-	const close = () => box.close();
-	box.append(h('h3', {}, title), ...[body].flat().filter(Boolean), formActions(...actions(close)));
-	box.addEventListener('close', () => box.remove());
-	document.body.append(box);
-	box.showModal();
-	return box;
-}
 
 const quiet = (label, onclick, cls = 'quiet') => h('button', { type: 'button', class: 'lr-btn ' + cls, onclick }, label);
 

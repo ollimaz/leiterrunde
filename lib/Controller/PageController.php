@@ -36,6 +36,7 @@ class PageController extends Controller {
 			return new RedirectResponse($this->urlGenerator->linkToDefaultPageUrl());
 		}
 		Util::addScript(Application::APP_ID, 'tasks');
+		Util::addScript(Application::APP_ID, 'calendar');
 		Util::addScript(Application::APP_ID, 'leiterrunde');
 		Util::addStyle(Application::APP_ID, 'leiterrunde');
 		return new TemplateResponse(Application::APP_ID, 'main', [], TemplateResponse::RENDER_AS_USER);

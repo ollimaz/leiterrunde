@@ -11,6 +11,7 @@ namespace OCA\Leiterrunde\Controller\Api;
 
 use OCA\Leiterrunde\AppInfo\Application;
 use OCA\Leiterrunde\Db\AuditMapper;
+use OCA\Leiterrunde\Db\DateAnswerMapper;
 use OCA\Leiterrunde\Db\Person;
 use OCA\Leiterrunde\Db\PersonMapper;
 use OCA\Leiterrunde\Event\TaskNamesEvent;
@@ -68,6 +69,7 @@ class PersonsController extends ApiController {
 		private TaskService $tasks,
 		private TaskGroupService $taskGroups,
 		private IEventDispatcher $dispatcher,
+		private DateAnswerMapper $dateAnswers,
 	) {
 		parent::__construct(Application::APP_ID, $request, $logger);
 	}
@@ -197,6 +199,7 @@ class PersonsController extends ApiController {
 			$this->perm->require('persons.delete');
 			$p = $this->mapper->find($id);
 			$this->taskGroups->around(fn () => $this->tasks->forgetPerson($id));
+			$this->dateAnswers->deleteByPerson($id);
 			$this->mapper->delete($p);
 			$this->audit->diff('person', $id, null, ['_action' => 'deleted']);
 			$this->dispatcher->dispatchTyped(new TaskNamesEvent());

@@ -34,7 +34,7 @@ class MailLanguageTest extends TestCase {
 		$settings->method('notifyGroups')->willReturn([]);
 		$nm = $this->createMock(IManager::class);
 		$logger = $this->createMock(LoggerInterface::class);
-		return new NotificationService($nm, $mailer, $um, $gm, $settings, $factory, $logger);
+		return new NotificationService($nm, $mailer, $um, $gm, $settings, $factory, $logger, $this->createMock(\OCP\IURLGenerator::class));
 	}
 
 	public function testGermanRecipientGetsGermanSubject(): void {

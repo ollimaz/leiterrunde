@@ -28,6 +28,7 @@ if (!interface_exists(\OCP\IUser::class)) {
 	eval('namespace OCP\\Mail; interface IMessage { public function setTo(array $to): void; public function setSubject(string $subject): void; public function setPlainBody(string $body): void; }');
 	eval('namespace OCP\\Notification; interface IManager { public function createNotification(): \\OCP\\Notification\\INotification; public function notify(\\OCP\\Notification\\INotification $notification): void; }');
 	eval('namespace OCP\\Notification; interface INotification {}');
+	eval('namespace OCP; interface IURLGenerator { public function linkToRouteAbsolute(string $routeName, array $arguments = []): string; }');
 	eval('namespace Psr\\Log; interface LoggerInterface { public function warning(string $message, array $context = []): void; }');
 }
 

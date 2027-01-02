@@ -60,6 +60,18 @@ class Notifier implements INotifier {
 				$notification->setParsedSubject($l->t('New training record submitted by %s', [trim($person)]))
 					->setLink($this->urlGenerator->linkToRouteAbsolute('leiterrunde.page.index'));
 				break;
+			case 'date_invited':
+			case 'date_changed':
+			case 'date_cancelled':
+			case 'date_reminder':
+				$what = [$params['title'] ?? '', $params['when'] ?? ''];
+				$notification->setParsedSubject(match ($notification->getSubject()) {
+					'date_invited' => $l->t('New date: %1$s on %2$s', $what),
+					'date_changed' => $l->t('Changed: %1$s on %2$s', $what),
+					'date_cancelled' => $l->t('Cancelled: %1$s on %2$s', $what),
+					default => $l->t('Can you come? %1$s on %2$s', $what),
+				})->setLink($this->urlGenerator->linkToRouteAbsolute('leiterrunde.page.index') . '#/termine/' . (int)($params['date_id'] ?? 0) . '/' . ($params['day'] ?? ''));
+				break;
 			default:
 				throw new UnknownNotificationException();
 		}

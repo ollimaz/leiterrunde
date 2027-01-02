@@ -11,6 +11,8 @@ namespace OCA\Leiterrunde\Service;
 
 use OCA\Leiterrunde\AppInfo\Application;
 use OCP\IGroupManager;
+use OCP\IL10N;
+use OCP\IURLGenerator;
 use OCP\IUserManager;
 use OCP\L10N\IFactory as L10NFactory;
 use OCP\Mail\IMailer;
@@ -26,6 +28,7 @@ class NotificationService {
 		private SettingsService $settings,
 		private L10NFactory $l10nFactory,
 		private LoggerInterface $logger,
+		private IURLGenerator $urlGenerator,
 	) {
 	}
 
@@ -51,8 +54,23 @@ class NotificationService {
 			$uids[$extraUid] = true;
 		}
 		foreach (array_keys($uids) as $uid) {
-			$this->notifyUser($uid, $subject, $params, $mailSubject, $mailBody);
+			$this->notifyUser($uid, $subject, $params, static fn (IL10N $l): array => [$l->t($mailSubject), $l->t($mailBody)]);
 		}
+	}
+
+	/**
+	 * Notify accounts with a text that has names and days in it.
+	 * @param string[] $uids
+	 * @param callable(IL10N): array{string, string} $mail subject and body in the language of the recipient
+	 */
+	public function notifyUsers(array $uids, string $subject, array $params, callable $mail): void {
+		foreach (array_unique($uids) as $uid) {
+			$this->notifyUser($uid, $subject, $params, $mail);
+		}
+	}
+
+	public function dateLink(int $id, string $day): string {
+		return $this->urlGenerator->linkToRouteAbsolute('leiterrunde.page.index') . '#/termine/' . $id . '/' . $day;
 	}
 
 	/** @return string[] */
@@ -64,7 +82,7 @@ class NotificationService {
 		return array_map(static fn ($u) => $u->getUID(), $group->getUsers());
 	}
 
-	private function notifyUser(string $uid, string $subject, array $params, string $mailSubject, string $mailBody): void {
+	private function notifyUser(string $uid, string $subject, array $params, callable $mail): void {
 		$user = $this->userManager->get($uid);
 		if ($user === null) {
 			return;
@@ -75,7 +93,7 @@ class NotificationService {
 				$n->setApp(Application::APP_ID)
 					->setUser($uid)
 					->setDateTime(new \DateTime())
-					->setObject('state', $subject . ':' . ($params['person_id'] ?? '0'))
+					->setObject('state', $subject . ':' . ($params['object_id'] ?? $params['person_id'] ?? '0'))
 					->setSubject($subject, $params);
 				$this->notificationManager->notify($n);
 			} catch (\Throwable $e) {
@@ -89,8 +107,9 @@ class NotificationService {
 					$l = $this->l10nFactory->get(Application::APP_ID, $this->l10nFactory->getUserLanguage($user));
 					$msg = $this->mailer->createMessage();
 					$msg->setTo([$email => $user->getDisplayName()]);
-					$msg->setSubject('[Leiterrunde] ' . $l->t($mailSubject));
-					$msg->setPlainBody($l->t($mailBody));
+					[$mailSubject, $mailBody] = $mail($l);
+					$msg->setSubject('[Leiterrunde] ' . $mailSubject);
+					$msg->setPlainBody($mailBody);
 					$this->mailer->send($msg);
 				} catch (\Throwable $e) {
 					$this->logger->warning('Leiterrunde: Mailversand fehlgeschlagen: ' . $e->getMessage());

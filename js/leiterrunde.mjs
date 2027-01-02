@@ -41,6 +41,7 @@ function view(...nodes) {
 
 const NAV = [
 	{ route: '#/uebersicht', label: _t('Overview'), cap: null, icon: 'dashboard' },
+	{ route: '#/termine', label: _t('Dates'), cap: null, icon: 'calendar' },
 	{ route: '#/adressen', label: _t('People'), cap: 'persons.read', icon: 'people' },
 	{ route: '#/aufgaben', label: _t('Tasks'), cap: null, icon: 'clipboard' },
 	{ route: '#/dokumente', label: _t('Documents'), caps: ['documents.manage', 'documents.view'], icon: 'files' },
@@ -82,7 +83,15 @@ function go(hash) {
 	else location.hash = hash;
 }
 
+let routeNo = 0;
+/** view() for the page being opened now: does nothing once another page has been opened. */
+function viewOnce() {
+	const no = routeNo;
+	return (...nodes) => { if (no === routeNo) view(...nodes); };
+}
+
 async function route() {
+	routeNo++;
 	const hash = location.hash || '#/uebersicht';
 	renderNav();
 	const v = document.getElementById('lr-view');
@@ -92,8 +101,10 @@ async function route() {
 	const personMatch = hash.match(/^#\/adressen\/(\d+)$/);
 	try {
 		if (personMatch) { await viewPersonDetail(parseInt(personMatch[1])); restoreScroll(); return; }
-		const tasks = window.LeiterrundeTasks?.route(hash, { api, view, go, ME });
+		const tasks = window.LeiterrundeTasks?.route(hash, { api, view: viewOnce(), go, ME });
 		if (tasks) { await tasks; restoreScroll(); return; }
+		const dates = window.LeiterrundeCalendar?.route(hash, { api, view: viewOnce(), go, ME });
+		if (dates) { await dates; restoreScroll(); return; }
 		const fn = routes[hash] || viewUebersicht;
 		await fn();
 		restoreScroll();
@@ -1017,6 +1028,7 @@ async function viewKontomapping() {
 }
 
 async function viewUebersicht() {
+	const view = viewOnce();
 	const tiles = await api('/overview').catch(() => []);
 	const name = (ME.user_name || '').split(' ')[0];
 	const hr = new Date().getHours();
@@ -1050,6 +1062,8 @@ async function viewUebersicht() {
 	const grid = lh('div', { class: 'lr-grid' });
 	const chartOf = (t) => { const c = find(t)?.chart; return c ? renderChart(c) : null; };
 	const money = chartOf('finance.cashflow');
+	const dates = await window.LeiterrundeCalendar?.upcoming({ api, ME }).catch(() => null);
+	if (dates) grid.append(lrSection({ kicker: _t('Next dates'), span: 12, aside: dates }));
 	const todoList = lh('ul', { class: 'lr-actions-list' }, ...(actions.length
 		? actions.map(([l, c, u]) => lh('li', {}, lh('a', { href: appUrl(u) }, l), lh('span', { class: 'cnt' }, c ?? '')))
 		: [lh('li', {}, lh('span', { class: 'lr-muted' }, _t('All done. No open approvals.')))]));

@@ -798,7 +798,7 @@ function _initResponsiveTables() {
 }
 _initResponsiveTables();
 
-window.LeiterrundeUI = { field, checkField, formActions, combobox, BADGE_LABELS, userPicker, personPicker, personMultiSelect, h, api, badge, toast, formatDate, formatMoney, mountApp, me, put, appUrl, lrPageHeader, lrSection, lrFigures, renderChart, l10n, lrLocale, icon, skeleton, emptyState, setupMobileNav, enhanceTables, viewState, saveScroll, restoreScroll, persistForm, menuButton, listView, itemCard, leadCell };
+window.LeiterrundeUI = { field, checkField, formActions, combobox, BADGE_LABELS, userPicker, personPicker, personMultiSelect, h, api, badge, toast, formatDate, formatMoney, mountApp, me, put, appUrl, lrPageHeader, lrSection, lrFigures, renderChart, l10n, lrLocale, icon, skeleton, emptyState, setupMobileNav, enhanceTables, viewState, saveScroll, restoreScroll, persistForm, menuButton, listView, itemCard, leadCell, dialog };
 
 const css = (v) => getComputedStyle(document.querySelector('.lr') || document.documentElement).getPropertyValue(v).trim() || '#888';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -967,8 +967,12 @@ export function lrPageHeader({ kicker, title, lede, actions }) {
 }
 
 /** One labelled cell of a 12-column form grid. */
+let fieldNo = 0;
+
 export function field(label, control, cols = 6, help = null) {
-	return h('div', { class: 'lr-f col-' + cols }, h('label', { class: 'lr-flabel' }, label), control,
+	// a click on the label goes to the field, and screen readers read it out
+	if (['INPUT', 'SELECT', 'TEXTAREA'].includes(control?.tagName) && !control.id) control.id = 'lr-field-' + (++fieldNo);
+	return h('div', { class: 'lr-f col-' + cols }, h('label', { class: 'lr-flabel', for: control?.id || null }, label), control,
 		help ? h('p', { class: 'lr-small lr-muted' }, help) : null);
 }
 
@@ -978,6 +982,17 @@ export function checkField(label, input) {
 
 export function formActions(...buttons) {
 	return h('div', { class: 'lr-form-actions' }, ...buttons);
+}
+
+/** A dialog that is removed when it closes. @param {(close: () => void) => Node[]} actions */
+export function dialog(title, body, actions, cls = '') {
+	const box = h('dialog', { class: 'lr lr-dialog ' + cls, 'aria-label': title });
+	const close = () => box.close();
+	box.append(h('h3', {}, title), ...[body].flat().filter(Boolean), formActions(...actions(close)));
+	box.addEventListener('close', () => box.remove());
+	document.body.append(box);
+	box.showModal();
+	return box;
 }
 
 export function lrSection({ kicker, title, span = 12, aside }) {

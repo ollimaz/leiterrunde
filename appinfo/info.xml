@@ -18,15 +18,19 @@ Zentrale Verwaltung für die gesamte Runde:
 • Pflichtdokumente (z. B. Datenschutzformular oder Nutzungsbedingungen) mit Unterschrifts-Anforderung – unterschrieben wird per Zeichnen, Tippen oder Datei-Upload, inklusive Zielgruppen, Statusübersicht und Nachverfolgung
 • Schulungs- und Führungszeugnis-Status pro Person
 • Aufgabenliste mit Zuständigkeiten, zum Eintragen reihum an einem Laptop oder jede Person für sich
+• Termine der Leiterrunde mit Einladung und Rückmeldung, Räume und Autos ohne Doppelbuchung, auch im Nextcloud-Kalender und auf dem Handy
 • Rechte- und Rollenverwaltung auf Basis von Nextcloud-Gruppen sowie vollständiges Änderungsprotokoll (Audit-Log)
 • Übersicht mit Kennzahlen und anstehenden Aufgaben aus allen Bereichen
 • „Mein Profil“ zeigt jeder Person ihre gesammelten Daten und ausstehenden Dokumente
 
 Die Modul-Apps Finanzen, Messdienerplan, Schulungen und Veranstaltungen ergänzen die Leiterrunde um ihre jeweiligen Bereiche und setzen diese App voraus.]]></description>
-	<version>0.0.19</version>
+	<version>0.0.20</version>
 	<licence>agpl</licence>
 	<author>Leiterrunde</author>
 	<namespace>Leiterrunde</namespace>
+	<types>
+		<dav/>
+	</types>
 	<category>organization</category>
 	<bugs>https://github.com/ollimaz/leiterrunde/issues</bugs>
 	<repository>https://github.com/ollimaz/leiterrunde</repository>
@@ -45,12 +49,14 @@ Die Modul-Apps Finanzen, Messdienerplan, Schulungen und Veranstaltungen ergänze
 			<step>OCA\Leiterrunde\Migration\DeriveBirthYear</step>
 			<step>OCA\Leiterrunde\Migration\PruneCsvCaps</step>
 			<step>OCA\Leiterrunde\Migration\PruneFzRole</step>
+			<step>OCA\Leiterrunde\Migration\ImportOldDates</step>
 		</post-migration>
 		<install>
 			<step>OCA\Leiterrunde\Migration\MigrateNotifyRoles</step>
 			<step>OCA\Leiterrunde\Migration\DeriveBirthYear</step>
 			<step>OCA\Leiterrunde\Migration\PruneCsvCaps</step>
 			<step>OCA\Leiterrunde\Migration\PruneFzRole</step>
+			<step>OCA\Leiterrunde\Migration\ImportOldDates</step>
 		</install>
 	</repair-steps>
 	<settings>
@@ -67,4 +73,9 @@ Die Modul-Apps Finanzen, Messdienerplan, Schulungen und Veranstaltungen ergänze
 			<order>20</order>
 		</navigation>
 	</navigations>
+	<sabre>
+		<calendar-plugins>
+			<plugin>OCA\Leiterrunde\DAV\CalendarPlugin</plugin>
+		</calendar-plugins>
+	</sabre>
 </info>

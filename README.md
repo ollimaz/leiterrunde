@@ -14,6 +14,7 @@
 - **Personen:** Adressen, Funktionen, Status und eigene Felder. Vorhandene Listen lassen sich als CSV-Datei importieren.
 - **Gruppen nach Status:** Bekommt eine Person einen neuen Status, wird ihr Nextcloud-Konto von selbst zu den passenden Gruppen hinzugefügt oder daraus entfernt. Die Regeln legt ein Nextcloud-Administrator fest.
 - **Aufgabenliste:** Wer macht was in der Runde, mit Erklärung zu jeder Aufgabe. Eintragen geht reihum an einem Laptop oder jede Person für sich, auf Wunsch mit Nextcloud-Gruppe und Ordner je Aufgabe.
+- **Termine:** Regelmäßige und einzelne Termine mit Einladung und Rückmeldung, dazu Räume und Autos ohne Doppelbuchung. Alles erscheint auch im Nextcloud-Kalender und damit auf dem Handy.
 - **Geburtstage:** eine eigene Ansicht bei den Personen und auf dem Nextcloud-Dashboard.
 - **Dokumente zum Unterschreiben:** zum Beispiel ein Datenschutzformular. Unterschrieben wird durch Zeichnen, Tippen oder Hochladen, und ihr seht, wer noch fehlt.
 - **Mein Profil:** Jede Person sieht ihre eigenen Daten und offenen Dokumente.

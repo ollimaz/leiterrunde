@@ -9,7 +9,7 @@ const LBL = {
 	'Leiterrunde admin': _t('Leiterrunde admin'),
 	'App access': _t('App access'), 'Read people': _t('Read people'), 'Write people': _t('Write people'),
 	'Import people': _t('Import people'), 'Delete people': _t('Delete people'),
-	'Read change log': _t('Read change log'), 'Manage task lists': _t('Manage task lists'), 'Manage settings': _t('Manage settings'),
+	'Read change log': _t('Read change log'), 'Manage task lists': _t('Manage task lists'), 'Manage dates, rooms and cars': _t('Manage dates, rooms and cars'), 'Book rooms and cars': _t('Book rooms and cars'), 'Manage settings': _t('Manage settings'),
 	'Certificates of conduct': _t('Certificates of conduct'), 'Receipts': _t('Receipts'),
 	'Person files': _t('Person files'),
 };
