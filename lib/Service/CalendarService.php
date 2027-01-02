@@ -269,13 +269,13 @@ class CalendarService {
 	}
 
 	/** What the two calendars in Nextcloud show. @return array<string, mixed>[] */
-	public function feed(bool $mineOnly): array {
+	public function feed(bool $mine): array {
 		$today = self::today();
 		$rows = $this->entries(DateRules::plus($today, -90), DateRules::plus($today, 400));
 		$names = array_map(static fn (Resource $r) => $r->getName(), $this->allResources());
 		$out = [];
 		foreach ($rows as $r) {
-			if ($r['kind'] !== 'busy' && (!$mineOnly || $r['mine'])) {
+			if ($r['kind'] !== 'busy' && (bool)$r['mine'] === $mine) {
 				$r['resource_names'] = array_values(array_intersect_key($names, array_flip($r['resources'])));
 				$out[] = $r;
 			}

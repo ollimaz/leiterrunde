@@ -2,14 +2,14 @@
 
 Was sich für euch ändert. Ältere Versionen: https://github.com/ollimaz/leiterrunde/releases
 
-## 0.0.21 – 2027-01-02
+## 0.0.22 – 2027-01-02
 
 ### Neu
 
 - **Termine:** Der neue Menüpunkt „Termine“ zeigt alles, was ansteht, als Liste oder nach Monat. Ein Termin kann sich wiederholen, zum Beispiel an jedem letzten Dienstag im Monat. Einzelne Tage könnt ihr verschieben oder absagen, mit Hinweis.
 - **Einladung und Rückmeldung:** Ladet alle ein oder nur einige: nach Name, Rolle oder Status. Wenn ihr wollt, antworten alle mit Ja, Vielleicht oder Nein. Ihr seht, wer kommt und wer noch nicht geantwortet hat, und könnt erinnern. Deine nächsten Termine stehen auch in der Übersicht.
 - **Räume und Autos:** Legt eure Gruppenräume und Autos einmal an. Alle in der Leiterrunde können sie buchen, und eine Doppelbuchung lehnt die App ab. Wer buchen und wer den Kalender verwalten darf, legt ihr unter Einstellungen > Berechtigungen fest.
-- **Im Nextcloud-Kalender:** Dort erscheinen von selbst zwei Kalender: „Leiterrunde: meine Termine“ mit allem, wozu du eingeladen bist, und „Leiterrunde: alle Termine“, den du bei Bedarf ankreuzt. Beide kommen auch aufs Handy, wenn es mit deinem Nextcloud-Kalender verbunden ist.
+- **Im Nextcloud-Kalender:** Dort erscheinen von selbst zwei Kalender: „Leiterrunde: meine Termine“ mit allem, wozu du eingeladen bist, und „Leiterrunde: weitere Termine“ mit allen anderen, den du bei Bedarf ankreuzt. Sind beide an, siehst du alles genau einmal. Beide kommen auch aufs Handy, wenn es mit deinem Nextcloud-Kalender verbunden ist.
 
 ### Nach dem Update
 

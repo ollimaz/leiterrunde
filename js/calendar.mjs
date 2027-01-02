@@ -247,7 +247,7 @@ function pages({ api, view, go, ME }) {
 			h('p', {}, _t('The dates are already in your Nextcloud calendar. Changes show up there on their own. You find two calendars there:')),
 			h('ul', { class: 'lr-actions-list' },
 				h('li', {}, h('span', {}, h('strong', {}, _t('Leiterrunde: my dates')), h('br'), _t('What you are invited to, without what you declined, and your bookings.'))),
-				h('li', {}, h('span', {}, h('strong', {}, _t('Leiterrunde: all dates')), h('br'), _t('Everything you can see. Tick it in the calendar to show it. Your own dates are in it, too.')))),
+				h('li', {}, h('span', {}, h('strong', {}, _t('Leiterrunde: other dates')), h('br'), _t('Dates of the team that you are not invited to or have declined. Tick it in the calendar to show it. No date is in both calendars.')))),
 			h('p', {}, _t('On your phone they appear once it is connected to your Nextcloud calendar. Answers and changes are made here in the app.'))],
 		(close) => [data?.calendar_app ? h('a', { class: 'lr-btn', href: OC.generateUrl('/apps/calendar') }, _t('Open the calendar')) : null, btn(_t('Close'), close, 'quiet')].filter(Boolean));
 

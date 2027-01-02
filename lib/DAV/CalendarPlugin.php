@@ -22,7 +22,8 @@ use OCP\L10N\IFactory;
 /**
  * Two read-only calendars for everybody in the team, in the Nextcloud calendar and on phones:
  * "mine" has the dates I am invited to, without those I declined, and my bookings.
- * "team" has all dates I can see. It is not ticked at first, because mine are in it, too.
+ * "team" has the other dates I can see: not invited, or declined. No date is in both, so that
+ * nobody sees it twice with both calendars switched on. It is not ticked at first.
  */
 class CalendarPlugin implements ICalendarProvider {
 	private const CALENDARS = ['mine', 'team'];
@@ -63,7 +64,7 @@ class CalendarPlugin implements ICalendarProvider {
 		$l = $this->l10n->get(Application::APP_ID);
 		$mine = $uri === 'mine';
 		return new TeamCalendar($principalUri, $uri, $this->session->getUser()->getUID(),
-			$mine ? $l->t('Leiterrunde: my dates') : $l->t('Leiterrunde: all dates'), $mine ? '#E8590C' : '#6C757D', $mine,
+			$mine ? $l->t('Leiterrunde: my dates') : $l->t('Leiterrunde: other dates'), $mine ? '#E8590C' : '#6C757D', $mine,
 			function () use ($mine, $l): array {
 				$out = [];
 				foreach ($this->calendar->feed($mine) as $o) {
