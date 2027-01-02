@@ -438,4 +438,5 @@ function route(hash, ctx) {
 	return m[2] === 'bearbeiten' ? p.formPage(null, +m[1]) : p.datePage(+m[1], m[2]);
 }
 
-window.LeiterrundeCalendar = { route, upcoming };
+// repeats, repeatText and timeText are also used by the events app
+window.LeiterrundeCalendar = { route, upcoming, repeats, repeatText, timeText };

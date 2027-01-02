@@ -2,7 +2,7 @@
 
 Was sich für euch ändert. Ältere Versionen: https://github.com/ollimaz/leiterrunde/releases
 
-## 0.0.20 – 2027-01-02
+## 0.0.21 – 2027-01-02
 
 ### Neu
 
@@ -13,7 +13,7 @@ Was sich für euch ändert. Ältere Versionen: https://github.com/ollimaz/leiter
 
 ### Nach dem Update
 
-- Termine, die ihr in der Veranstaltungen-App eingetragen habt, werden übernommen. Hier sehen sie nur die, die sie auch dort sehen konnten. Aktualisiert auch die Veranstaltungen-App auf 0.0.59.
+- Termine, die ihr in der Veranstaltungen-App eingetragen habt, werden übernommen. Hier sehen sie nur die, die sie auch dort sehen konnten. Aktualisiert auch die Veranstaltungen-App auf 0.0.60.
 
 ## 0.0.19 – 2027-01-02
 

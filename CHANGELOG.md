@@ -2,7 +2,7 @@
 
 What is new for the people using this app. Older versions: https://github.com/ollimaz/leiterrunde/releases
 
-## 0.0.20 – 2027-01-02
+## 0.0.21 – 2027-01-02
 
 ### Added
 
@@ -13,7 +13,7 @@ What is new for the people using this app. Older versions: https://github.com/ol
 
 ### After the update
 
-- The dates you entered in the events app are taken over. Only the people who could see them there see them here. Update the events app to 0.0.59 as well.
+- The dates you entered in the events app are taken over. Only the people who could see them there see them here. Update the events app to 0.0.60 as well.
 
 ## 0.0.19 – 2027-01-02
 
