@@ -11,6 +11,10 @@ Was sich für euch ändert. Ältere Versionen: https://github.com/ollimaz/leiter
 - **Räume und Autos:** Legt eure Gruppenräume und Autos einmal an. Alle in der Leiterrunde können sie buchen, und eine Doppelbuchung lehnt die App ab. Wer buchen und wer den Kalender verwalten darf, legt ihr unter Einstellungen > Berechtigungen fest.
 - **Im Nextcloud-Kalender:** Dort erscheinen von selbst zwei Kalender: „Leiterrunde: meine Termine“ mit allem, wozu du eingeladen bist, und „Leiterrunde: weitere Termine“ mit allen anderen, den du bei Bedarf ankreuzt. Sind beide an, siehst du alles genau einmal. Beide kommen auch aufs Handy, wenn es mit deinem Nextcloud-Kalender verbunden ist.
 
+### Behoben
+
+- **Preise ändern sich nicht mehr beim Scrollen:** In allen Leiterrunde-Apps scrollt das Mausrad über einem angeklickten Zahlenfeld jetzt die Seite, statt die Zahl zu verändern.
+
 ### Nach dem Update
 
 - Termine, die ihr in der Veranstaltungen-App eingetragen habt, werden übernommen. Hier sehen sie nur die, die sie auch dort sehen konnten. Aktualisiert auch die Veranstaltungen-App auf 0.0.60.

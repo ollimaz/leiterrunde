@@ -13,6 +13,15 @@ export function lrLocale() {
 }
 const { t: _t, n: _n } = l10n('leiterrunde');
 
+/** Scrolling over a focused number field would change its value, e.g. a price, without anybody noticing. */
+export function keepNumberOnScroll(root) {
+	root.addEventListener('wheel', () => {
+		const el = root.activeElement;
+		if (el?.tagName === 'INPUT' && el.type === 'number') el.blur();
+	}, { capture: true, passive: true });
+}
+if (typeof document !== 'undefined' && document.addEventListener) keepNumberOnScroll(document);
+
 export function appUrl(path) {
 	if (path.startsWith('#') || /^https?:\/\//.test(path)) return path;
 	return OC.generateUrl(path);

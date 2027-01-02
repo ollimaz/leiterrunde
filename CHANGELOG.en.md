@@ -11,6 +11,10 @@ What is new for the people using this app. Older versions: https://github.com/ol
 - **Rooms and cars:** Enter your group rooms and cars once. Everybody in the team can book them, and the app refuses a double booking. Under Settings > Permissions you decide who may book and who manages the calendar.
 - **In your Nextcloud calendar:** Two calendars appear there on their own: "Leiterrunde: my dates" with what you are invited to, and "Leiterrunde: other dates" with the rest, which you tick if you want it. With both switched on, you see everything once. They also reach your phone if it is connected to your Nextcloud calendar.
 
+### Fixed
+
+- **Prices no longer change while scrolling:** in all Leiterrunde apps, turning the mouse wheel over a selected number field now scrolls the page instead of changing the number.
+
 ### After the update
 
 - The dates you entered in the events app are taken over. Only the people who could see them there see them here. Update the events app to 0.0.60 as well.
