@@ -514,6 +514,7 @@
 	.lr .lr-cal-day { min-height: 54px; }
 	.lr .lr-cal a.lr-cal-item { display: inline-block; width: 8px; height: 8px; padding: 0; margin: 2px; border-radius: 50%; background: var(--color-text-maxcontrast); font-size: 0; pointer-events: none; }
 	.lr .lr-cal a.lr-cal-item.mine { background: var(--color-primary-element); }
+	.lr .lr-cal a.lr-cal-item.clash { box-shadow: 0 0 0 2px var(--color-main-background), 0 0 0 4px var(--color-element-warning, var(--color-warning-text)); margin: 5px; }
 }
 .lr .lr-calnav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
 .lr .lr-calnav strong { min-width: 150px; text-align: center; font-size: 16px; }
@@ -573,6 +574,11 @@
 .lr .settings-hint { color: var(--color-text-maxcontrast); font-size: var(--font-size-small); }
 .lr .lr-ok { color: var(--color-element-success); }
 .lr .lr-err { color: var(--color-element-error); }
+.lr .lr-warn a { color: inherit; text-decoration: underline; }
+.lr .lr-warn + .lr-warn { margin-top: 8px; }
+.lr .lr-warn + .lr-facts { margin-top: 16px; }
+.lr .lr-formgrid .lr-clashes { grid-column: 1 / -1; }
+.lr .lr-formgrid .lr-clashes:empty { display: none; }
 .lr .lr-warn { background: var(--color-warning); color: var(--color-warning-text); padding: 8px 12px; border-radius: var(--border-radius-container); max-width: 720px; }
 .lr .lr-btn.lr-btn-sm { min-height: 26px; padding: 0 10px; font-size: 12px; }
 .lr .lr-docpath, .lr .lr-path { font-family: var(--lr-mono); font-size: 13px; max-width: 480px; }

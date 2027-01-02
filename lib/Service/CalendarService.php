@@ -195,7 +195,7 @@ class CalendarService {
 	}
 
 	/** @return array<string, mixed>[] */
-	public function entries(string $from, string $to): array {
+	public function entries(string $from, string $to, bool $withClashes = false): array {
 		if (DateRules::day($from) === null || DateRules::day($to) === null || $to < $from || $to > DateRules::plus($from, 800)) {
 			throw new ApiException('Invalid period', 422);
 		}
@@ -209,7 +209,59 @@ class CalendarService {
 				$out[] = $this->present($d, $o);
 			}
 		}
+		if ($withClashes) {
+			$clashes = $this->clashesIn($from, $to);
+			foreach ($out as &$row) {
+				$row['clashes'] = $row['id'] === null ? [] : ($clashes[$row['id']][$row['day']] ?? []);
+			}
+			unset($row);
+		}
 		usort($out, static fn ($a, $b) => [$a['start'], $a['start_time'] ?? '', $a['title'] ?? ''] <=> [$b['start'], $b['start_time'] ?? '', $b['title'] ?? '']);
+		return $out;
+	}
+
+	/**
+	 * What is in the way of a date: another one that uses the same room or car, or another meeting of the team.
+	 * Null if the two don't get in each other's way, even at the same time.
+	 */
+	private function clash(TeamDate $x, TeamDate $d, array $o): ?array {
+		$shared = array_values(array_intersect($x->resourceIds(), $d->resourceIds()));
+		$visible = $this->isVisible($d);
+		// that there is a date which only those invited may see stays a secret
+		if ($shared === [] && !($visible && $x->getKind() === 'meeting' && $d->getKind() === 'meeting')) {
+			return null;
+		}
+		$names = $this->allResources();
+		return ['id' => $visible ? $d->getId() : null, 'day' => $visible ? $o['day'] : null, 'title' => $visible ? $d->getTitle() : null,
+			'start' => $o['start'], 'end' => $o['end'], 'start_time' => $o['start_time'], 'end_time' => $o['end_time'],
+			'resources' => array_map(static fn (int $r) => isset($names[$r]) ? $names[$r]->getName() : '#' . $r, $shared)];
+	}
+
+	/** Everything from today on that is in the way of something else. @return array<int, array<string, array<string, mixed>[]>> by date and day */
+	private function clashesIn(string $from, string $to): array {
+		$from = max($from, self::today());
+		if ($from > $to) {
+			return [];
+		}
+		$days = $of = [];
+		foreach ($this->dates as $d) {
+			if ($this->isVisible($d) || $d->resourceIds() !== []) {
+				foreach ($this->occurrences($d, DateRules::plus($from, -1), DateRules::plus($to, 1)) as $o) {
+					if (!$o['cancelled']) {
+						$days[] = $o;
+						$of[] = $d;
+					}
+				}
+			}
+		}
+		$out = [];
+		foreach (DateRules::pairs($days) as [$i, $j]) {
+			foreach ($of[$i] === $of[$j] ? [] : [[$i, $j], [$j, $i]] as [$a, $b]) {
+				if ($days[$a]['end'] >= self::today() && ($clash = $this->clash($of[$a], $of[$b], $days[$b])) !== null) {
+					$out[$of[$a]->getId()][$days[$a]['day']][] = $clash;
+				}
+			}
+		}
 		return $out;
 	}
 
@@ -251,7 +303,9 @@ class CalendarService {
 				$day = end($all) ?: $d->getStartDate();
 			}
 		}
-		$row = $this->present($d, $this->occurrence($d, $day));
+		$o = $this->occurrence($d, $day);
+		$row = $this->present($d, $o);
+		$row['clashes'] = $row['past'] ? [] : $this->clashes($d, [$o]);
 		$answers = $this->answerMap[$id][$day] ?? [];
 		$row['people'] = array_map(static fn (Person $p) => [
 			'id' => $p->getId(), 'name' => $p->getFirstName() . ' ' . $p->getLastName(),
@@ -400,30 +454,39 @@ class CalendarService {
 	}
 
 	/**
-	 * Other dates that use the same room or car at the same time.
-	 * @param array<string, mixed>[] $mine @param int[] $resources
+	 * What is in the way of these days of a date, with the number of people invited to both.
+	 * @param array<string, mixed>[] $mine
 	 * @return array<string, mixed>[]
 	 */
-	private function conflicts(array $mine, array $resources, ?int $id): array {
+	private function clashes(TeamDate $x, array $mine): array {
 		$this->load();
 		$mine = array_values(array_filter($mine, static fn ($o) => !$o['cancelled']));
-		if ($mine === [] || $resources === []) {
+		if ($mine === []) {
 			return [];
 		}
 		$from = min(array_column($mine, 'start'));
 		$to = max(array_column($mine, 'end'));
-		$names = $this->allResources();
+		$ids = fn (TeamDate $d): array => array_map(static fn (Person $p) => $p->getId(), $this->invitees($d));
+		$invited = $ids($x);
 		$out = [];
 		foreach ($this->dates as $d) {
-			$shared = $d->getId() === $id ? [] : array_values(array_intersect($resources, $d->resourceIds()));
-			if ($shared === []) {
+			if ($d->getId() === $x->getId()) {
 				continue;
 			}
+			$both = null;
 			foreach ($this->occurrences($d, DateRules::plus($from, -1), $to) as $o) {
+				if ($o['cancelled']) {
+					continue;
+				}
 				foreach ($mine as $m) {
-					if (!$o['cancelled'] && DateRules::overlap($m, $o)) {
-						$out[] = ['title' => $this->isVisible($d) ? $d->getTitle() : null, 'start' => $o['start'], 'start_time' => $o['start_time'], 'end_time' => $o['end_time'],
-							'resources' => array_map(static fn (int $r) => isset($names[$r]) ? $names[$r]->getName() : '#' . $r, $shared)];
+					// the days first, they are quick to compare
+					if ($o['start'] <= $m['end'] && $o['end'] >= $m['start'] && DateRules::overlap($m, $o)) {
+						$clash = $this->clash($x, $d, $o);
+						if ($clash === null) {
+							break 2;
+						}
+						$both ??= $clash['id'] === null ? 0 : count(array_intersect($invited, $ids($d)));
+						$out[] = $clash + ['both' => $both];
 						break;
 					}
 				}
@@ -434,16 +497,32 @@ class CalendarService {
 	}
 
 	/** @return array<string, mixed>[] */
-	private function conflictsOf(TeamDate $d): array {
+	private function clashesOf(TeamDate $d): array {
 		$from = max(self::today(), $d->getStartDate());
 		$rows = $d->getId() !== null ? $this->occurrences($d, $from, DateRules::plus($from, self::AHEAD_DAYS))
 			: array_map(static fn (string $day) => DateRules::occurrence($d, $day), DateRules::days($d->getStartDate(), $d->getFreq(), $d->getRepeatUntil(), $from, DateRules::plus($from, self::AHEAD_DAYS)));
-		return $this->conflicts($rows, $d->resourceIds(), $d->getId());
+		return $this->clashes($d, $rows);
 	}
 
-	/** @return array<string, mixed>[] */
-	public function check(?int $id, array $in): array {
-		return array_slice($this->conflictsOf($this->draft($id, ['title' => '-'] + $in)), 0, 20);
+	/**
+	 * What is in the way of a date that is not saved yet, or of a change to one day of it.
+	 * @return array{taken: array, taken_total: int, same_time: array, same_time_total: int}
+	 */
+	public function check(?int $id, array $in, ?string $day = null, array $change = []): array {
+		if ($id !== null && $day !== null) {
+			$d = $this->findEditable($id);
+			$all = $this->clashes($d, [$this->changed($d, $day, $change)[1]]);
+		} else {
+			$all = $this->clashesOf($this->draft($id, ['title' => '-'] + $in));
+		}
+		$taken = self::taken($all);
+		$others = array_values(array_filter($all, static fn ($c) => $c['resources'] === []));
+		return ['taken' => array_slice($taken, 0, 5), 'taken_total' => count($taken), 'same_time' => array_slice($others, 0, 5), 'same_time_total' => count($others)];
+	}
+
+	/** Only a room or car in use is refused. People decide themselves where they go. */
+	private static function taken(array $clashes): array {
+		return array_values(array_filter($clashes, static fn ($c) => $c['resources'] !== []));
 	}
 
 	private function refuseConflicts(array $conflicts, bool $force): void {
@@ -457,7 +536,7 @@ class CalendarService {
 	/** @return array{id: int, day: ?string, answers_reset: int, notified: ?array} */
 	public function save(?int $id, array $in, bool $force = false, bool $notify = false): array {
 		$d = $this->draft($id, $in);
-		$this->refuseConflicts($this->conflictsOf($d), $force);
+		$this->refuseConflicts(self::taken($this->clashesOf($d)), $force);
 		$d->setUpdatedAt(time());
 		$reset = 0;
 		if ($id === null) {
@@ -491,44 +570,51 @@ class CalendarService {
 		$this->dates = null;
 	}
 
+	/** One day as it would be after a change. @return array{?DateChange, array<string, mixed>} no change if it is back to normal */
+	private function changed(TeamDate $d, string $day, array $in): array {
+		$id = $d->getId();
+		$this->occurrence($d, $day); // is there such a day?
+		if (filter_var($in['restore'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+			return [null, DateRules::occurrence($d, $day)];
+		}
+		$c = new DateChange();
+		$c->setDateId($id);
+		$c->setDay($day);
+		$c->setCancelled(filter_var($in['cancelled'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 1 : 0);
+		$c->setNote(self::text($in['note'] ?? null, 500));
+		if ($c->getCancelled() === 0) {
+			$new = self::dayOrNull($in['new_day'] ?? null);
+			$c->setNewDay($new === $day ? null : $new);
+			$from = self::timeOrNull($in['start_time'] ?? null);
+			$to = $from === null ? null : self::timeOrNull($in['end_time'] ?? null);
+			if ($from !== null && $from === $to) {
+				throw new ApiException('The end is before the start', 422);
+			}
+			if ($from !== $d->getStartTime() || $to !== $d->getEndTime()) {
+				$c->setStartTime($from);
+				$c->setEndTime($to);
+			}
+			$place = self::text($in['location'] ?? null, 255);
+			$c->setLocation($place === $d->getLocation() ? null : $place);
+		} elseif (($this->changeMap[$id][$day] ?? null) !== null) {
+			// keep a move, so that the cancelled day is shown where people expect it
+			$old = $this->changeMap[$id][$day];
+			$c->setNewDay($old->getNewDay());
+			$c->setStartTime($old->getStartTime());
+			$c->setEndTime($old->getEndTime());
+			$c->setLocation($old->getLocation());
+		}
+		return [$c, DateRules::occurrence($d, $day, $c)];
+	}
+
 	/** Cancels or moves one day, or puts it back to normal. */
 	public function change(int $id, string $day, array $in, bool $force = false, bool $notify = false): array {
 		$d = $this->findEditable($id);
 		$before = $this->occurrence($d, $day);
-		$c = new DateChange();
-		$c->setDateId($id);
-		$c->setDay($day);
-		$restore = filter_var($in['restore'] ?? false, FILTER_VALIDATE_BOOLEAN);
-		if (!$restore) {
-			$c->setCancelled(filter_var($in['cancelled'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 1 : 0);
-			$c->setNote(self::text($in['note'] ?? null, 500));
-			if ($c->getCancelled() === 0) {
-				$new = self::dayOrNull($in['new_day'] ?? null);
-				$c->setNewDay($new === $day ? null : $new);
-				$from = self::timeOrNull($in['start_time'] ?? null);
-				$to = $from === null ? null : self::timeOrNull($in['end_time'] ?? null);
-				if ($from !== null && $from === $to) {
-					throw new ApiException('The end is before the start', 422);
-				}
-				if ($from !== $d->getStartTime() || $to !== $d->getEndTime()) {
-					$c->setStartTime($from);
-					$c->setEndTime($to);
-				}
-				$place = self::text($in['location'] ?? null, 255);
-				$c->setLocation($place === $d->getLocation() ? null : $place);
-			} elseif (($this->changeMap[$id][$day] ?? null) !== null) {
-				// keep a move, so that the cancelled day is shown where people expect it
-				$old = $this->changeMap[$id][$day];
-				$c->setNewDay($old->getNewDay());
-				$c->setStartTime($old->getStartTime());
-				$c->setEndTime($old->getEndTime());
-				$c->setLocation($old->getLocation());
-			}
-		}
-		$after = DateRules::occurrence($d, $day, $restore ? null : $c);
-		$this->refuseConflicts($this->conflicts([$after], $d->resourceIds(), $id), $force);
+		[$c, $after] = $this->changed($d, $day, $in);
+		$this->refuseConflicts(self::taken($this->clashes($d, [$after])), $force);
 		$this->changeMapper->deleteByDate($id, $day);
-		if (!$restore) {
+		if ($c !== null) {
 			$this->changeMapper->insert($c);
 		}
 		$reset = DateRules::span($before) !== DateRules::span($after) ? $this->answerMapper->deleteByDate($id, null, $day) : 0;

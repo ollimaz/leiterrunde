@@ -46,7 +46,7 @@ class CalendarController extends ApiController {
 	#[NoCSRFRequired]
 	public function index(string $from, string $to): JSONResponse {
 		return $this->team(fn () => [
-			'entries' => $this->calendar->entries($from, $to),
+			'entries' => $this->calendar->entries($from, $to, true),
 			'resources' => $this->calendar->resources(),
 			'calendar_app' => $this->apps->isEnabledForUser('calendar'),
 		]);
@@ -72,8 +72,8 @@ class CalendarController extends ApiController {
 	}
 
 	#[NoAdminRequired]
-	public function check(?int $id = null, array $date = []): JSONResponse {
-		return $this->team(fn () => $this->calendar->check($id, $date));
+	public function check(?int $id = null, array $date = [], ?string $day = null, array $change = []): JSONResponse {
+		return $this->team(fn () => $this->calendar->check($id, $date, $day, $change));
 	}
 
 	#[NoAdminRequired]

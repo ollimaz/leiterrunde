@@ -25,6 +25,33 @@ class DateRulesTest extends TestCase {
 		$this->assertSame(['2027-03-30'], self::days('2027-01-26', 'monthly_last', '2027-02-24', '2027-04-26'));
 	}
 
+	public function testWhichDaysOverlap(): void {
+		$o = static fn (string $start, ?string $from, ?string $to, ?string $end = null) => ['start' => $start, 'end' => $end ?? $start, 'start_time' => $from, 'end_time' => $to];
+		$list = [
+			$o('2027-01-26', '19:30', '21:00'),
+			$o('2027-01-26', '21:00', '22:00'), // right after the first one
+			$o('2027-01-26', '20:45', null), // takes an hour
+			$o('2027-01-27', '00:30', '02:00'),
+			$o('2027-01-26', '23:00', '01:00', '2027-01-27'), // past midnight
+			$o('2027-01-28', null, null, '2027-01-30'),
+			$o('2027-01-30', '10:00', '11:00'),
+			$o('2027-01-31', '10:00', '11:00'),
+		];
+		$pairs = array_map(static function (array $p) { sort($p); return implode('-', $p); }, DateRules::pairs($list));
+		sort($pairs);
+		$this->assertSame(['0-2', '1-2', '3-4', '5-6'], $pairs);
+		$slow = [];
+		foreach ($list as $i => $a) {
+			foreach ($list as $j => $b) {
+				if ($i < $j && DateRules::overlap($a, $b)) {
+					$slow[] = $i . '-' . $j;
+				}
+			}
+		}
+		$this->assertSame($slow, $pairs);
+		$this->assertSame([], DateRules::pairs([]));
+	}
+
 	public function testWeeksAcrossTheChangeOfTheClock(): void {
 		$this->assertSame(['2027-03-22', '2027-03-29', '2027-04-05'], self::days('2027-01-04', 'weekly', '2027-03-16', '2027-04-05'));
 		$this->assertSame(['2027-01-18', '2027-02-01'], self::days('2027-01-04', 'biweekly', '2027-01-05', '2027-02-14'));

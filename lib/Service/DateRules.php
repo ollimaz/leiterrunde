@@ -117,6 +117,24 @@ class DateRules {
 		return $from < $to2 && $from2 < $to;
 	}
 
+	/**
+	 * Which of these days overlap. Much faster than comparing each with each other.
+	 * @param array<string, mixed>[] $list as from occurrence() @return array{int, int}[] pairs of keys
+	 */
+	public static function pairs(array $list): array {
+		$spans = array_map(self::span(...), $list);
+		asort($spans);
+		$out = $open = [];
+		foreach ($spans as $i => [$from]) {
+			$open = array_filter($open, static fn (string $to) => $to > $from);
+			foreach ($open as $j => $to) {
+				$out[] = [$j, $i];
+			}
+			$open[$i] = $spans[$i][1];
+		}
+		return $out;
+	}
+
 	/** @param array{all: bool, roles: string[], statuses: string[], persons: int[]} $audience @param string[] $roles */
 	public static function isInvited(array $audience, int $personId, string $status, array $roles): bool {
 		if (in_array($status, ['ehemalig', 'inaktiv'], true)) {

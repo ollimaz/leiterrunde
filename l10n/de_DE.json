@@ -611,7 +611,15 @@
         "Status:": "Status:",
         "Role:": "Rolle:",
         "Already taken:": "Schon belegt:",
-        "Free at this time.": "Zu dieser Zeit frei.",
+        "The chosen rooms and cars are free.": "Die gewählten Räume und Autos sind frei.",
+        "At the same time:": "Zur gleichen Zeit:",
+        "another date": "ein anderer Termin",
+        "Booked twice": "Doppelt gebucht",
+        "Overlap": "Überschneidung",
+        "_%n person is invited to both_::_%n people are invited to both_": [
+            "%n Person ist zu beiden eingeladen",
+            "%n Personen sind zu beiden eingeladen"
+        ],
         "Saved.": "Gespeichert.",
         "Edit date": "Termin bearbeiten",
         "Edit the whole series": "Ganze Serie bearbeiten",

@@ -2,13 +2,14 @@
 
 What is new for the people using this app. Older versions: https://github.com/ollimaz/leiterrunde/releases
 
-## 0.0.23 – 2027-01-02
+## 0.0.24 – 2027-01-02
 
 ### Added
 
 - **Dates:** The new menu item "Dates" shows everything coming up, as a list or by month. A date can repeat, for example on the last Tuesday of every month. Single days can be moved or cancelled, with a note.
 - **Invitations and answers:** Invite everybody or only some: by name, role or status. If you want, people answer with yes, maybe or no. You see who is coming, who has not answered yet, and can send a reminder. Your next dates are also on the overview.
 - **Rooms and cars:** Enter your group rooms and cars once. Everybody in the team can book them, and the app refuses a double booking. Under Settings > Permissions you decide who may book and who manages the calendar.
+- **Overlaps:** If two dates are at the same time, or need the same room or car, the app warns you while you enter them and names the other date. You also see it in the list, by month and on the date itself.
 - **In your Nextcloud calendar:** Two calendars appear there on their own: "Leiterrunde: my dates" with what you are invited to, and "Leiterrunde: other dates" with the rest, which you tick if you want it. With both switched on, you see everything once. They also reach your phone if it is connected to your Nextcloud calendar.
 
 ### Fixed

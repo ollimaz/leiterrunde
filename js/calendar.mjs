@@ -87,6 +87,40 @@ function answerButtons(o, onAnswer) {
 		h('button', { type: 'button', class: 'lr-seg-btn' + (o.answer === k ? ' on-' + k : ''), 'aria-pressed': o.answer === k ? 'true' : 'false', onclick: () => onAnswer(o.answer === k ? null : k) }, l)));
 }
 
+const dayText = (c) => short(c.start) + (multiDay(c) ? ' – ' + short(c.end) : '') + ' · ' + timeText(c);
+
+/** One thing that is in the way. Opens in a new tab where a form would be lost. */
+function clashLine(c, newTab) {
+	return h('div', {}, c.resources.length ? c.resources.join(', ') + ' · ' : null, dayText(c), c.title ? [' · ', h('a', { href: url(c), target: newTab ? '_blank' : null }, c.title)] : null,
+		c.both ? ' · ' + _n('%n person is invited to both', '%n people are invited to both', c.both) : null);
+}
+const clashBox = (title, rows, total, newTab) => (rows.length ? h('div', { class: 'lr-warn' }, h('strong', {}, title), ...rows.map(c => clashLine(c, newTab)),
+	total > rows.length ? h('div', {}, _n('and %n more', 'and %n more', total - rows.length)) : null) : null);
+
+/** Warnings while a form is open. `ask` gives what to check, or null. */
+function clashChecker(api, ask) {
+	const box = h('div', { class: 'lr-clashes', 'aria-live': 'polite' });
+	let asked = 0;
+	const run = async () => {
+		const mine = ++asked, json = ask();
+		const r = json && await api('/calendar-check', { method: 'POST', json }).catch(() => null);
+		if (mine !== asked) return;
+		box.replaceChildren(...(r ? [clashBox(_t('Already taken:'), r.taken, r.taken_total, true), clashBox(_t('At the same time:'), r.same_time, r.same_time_total, true),
+			json.date?.resources.length && !r.taken_total ? h('p', { class: 'lr-ok' }, _t('The chosen rooms and cars are free.')) : null] : []).filter(Boolean));
+	};
+	return { box, run };
+}
+
+/** In a list: what else is at the same time, as a short line. */
+function clashNote(o) {
+	const list = o.clashes || [];
+	if (!list.length) return null;
+	const twice = list.filter(c => c.resources.length);
+	const names = (twice.length ? twice : list).slice(0, 3).map(c => c.title || _t('another date'));
+	return h('div', { class: 'lr-small' }, h('span', { class: 'lr-badge warn' }, twice.length ? _t('Booked twice') : _t('Overlap')), ' ',
+		[twice.length ? [...new Set(twice.flatMap(c => c.resources))].join(', ') : null, names.join(', ') + (list.length > names.length ? ' …' : '')].filter(Boolean).join(' · '));
+}
+
 /** One line in a list of dates. */
 function row(o, names, onAnswer) {
 	const info = [whenText(o), o.location, o.resources?.map(id => names.get(id)).filter(Boolean).join(', ')].filter(Boolean).join(' · ');
@@ -96,7 +130,7 @@ function row(o, names, onAnswer) {
 			o.cancelled ? h('span', { class: 'lr-badge fail' }, _t('Called off')) : o.changed ? h('span', { class: 'lr-badge warn' }, _t('Changed')) : null,
 			o.kind === 'booking' ? h('span', { class: 'lr-badge missing' }, _t('Booking')) : null,
 			h('div', { class: 'lr-small lr-muted' }, info),
-			o.note ? h('div', { class: 'lr-small' }, o.note) : null),
+			o.note ? h('div', { class: 'lr-small' }, o.note) : null, clashNote(o)),
 		o.replies && !o.cancelled ? h('div', { class: 'lr-date-reply' },
 			canAnswer(o) ? answerButtons(o, onAnswer) : null, h('a', { class: 'lr-small lr-muted', href: url(o) }, countsText(o.counts))) : null);
 }
@@ -184,7 +218,7 @@ function pages({ api, view, go, ME }) {
 			const grid = h('div', { class: 'lr-cal' }, ...days.slice(0, 7).map(d => h('div', { class: 'lr-cal-wd' }, fmt(d, { weekday: 'short' }))),
 				...days.map(d => h('div', { class: 'lr-cal-day' + (d.slice(0, 7) !== st.month ? ' other' : '') + (d === today() ? ' today' : '') + (d === picked ? ' picked' : ''), onclick: e => { if (!e.target.closest('a')) { picked = d; draw(); } } },
 					h('button', { type: 'button', class: 'lr-cal-nr', 'aria-label': long(d) }, +d.slice(8)),
-					...on(d).map(o => h('a', { class: 'lr-cal-item' + (o.mine ? ' mine' : '') + (o.cancelled ? ' cancelled' : ''), href: url(o), title: o.title }, (o.start_time && o.start === d ? o.start_time + ' ' : '') + o.title)))));
+					...on(d).map(o => h('a', { class: 'lr-cal-item' + (o.mine ? ' mine' : '') + (o.cancelled ? ' cancelled' : '') + (o.clashes.length ? ' clash' : ''), href: url(o), title: o.title + (o.clashes.length ? ' (' + _t('Overlap') + ')' : '') }, (o.clashes.length ? '⚠ ' : '') + (o.start_time && o.start === d ? o.start_time + ' ' : '') + o.title)))));
 			const step = (n) => { picked = null; keep({ month: nextMonth(st.month, n) }); };
 			const out = [h('div', { class: 'lr-calnav' }, h('button', { type: 'button', class: 'lr-btn quiet', 'aria-label': _t('Previous month'), onclick: () => step(-1) }, '‹'),
 				h('strong', { 'aria-live': 'polite' }, fmt(st.month + '-01', { month: 'long', year: 'numeric' })),
@@ -295,39 +329,30 @@ function pages({ api, view, go, ME }) {
 		const chips = h('div', { class: 'lr-picked' });
 		const drawChips = () => chips.replaceChildren(...[...persons].map(pid => {
 			const p = people.find(x => x.id === pid), name = p ? p.first_name + ' ' + p.last_name : '#' + pid;
-			return h('span', { class: 'lr-chip' }, name, h('button', { type: 'button', class: 'lr-chip-x', 'aria-label': _t('Remove') + ': ' + name, onclick: () => { persons.delete(pid); drawChips(); } }, '×'));
+			return h('span', { class: 'lr-chip' }, name, h('button', { type: 'button', class: 'lr-chip-x', 'aria-label': _t('Remove') + ': ' + name, onclick: () => { persons.delete(pid); drawChips(); clashes.run(); } }, '×'));
 		}));
 		drawChips();
 		const some = h('div', { class: 'lr-targets' },
-			personMultiSelect({ persons: people.filter(p => !['ehemalig', 'inaktiv'].includes(p.status)), isSelected: it => persons.has(it.id), onAdd: p => { persons.add(p.id); drawChips(); } }), chips,
+			personMultiSelect({ persons: people.filter(p => !['ehemalig', 'inaktiv'].includes(p.status)), isSelected: it => persons.has(it.id), onAdd: p => { persons.add(p.id); drawChips(); clashes.run(); } }), chips,
 			h('div', { class: 'lr-targets-row' }, h('span', { class: 'lr-muted' }, _t('Status:')), ...statuses.map(b => checkField(b.l, b.i))),
 			h('div', { class: 'lr-targets-row' }, h('span', { class: 'lr-muted' }, _t('Role:')), ...roles.map(b => checkField(b.l, b.i))));
 		const drawWho = () => { some.style.display = who.value === 'some' ? '' : 'none'; };
-		who.addEventListener('change', drawWho); drawWho();
+		who.addEventListener('change', () => { drawWho(); clashes.run(); }); drawWho();
 
 		// rooms and cars
 		const offered = data.resources.filter(r => !r.archived || o?.resources.includes(r.id)).map(r => ({ r, i: check(o?.resources.includes(r.id)) }));
-		const taken = h('div', { 'aria-live': 'polite' });
 		const collect = () => ({
 			kind: meeting ? 'meeting' : 'booking', title: title.value, start_date: day.value, end_date: endDay.value, start_time: from.value, end_time: to.value, freq: freq.value, repeat_until: until.value,
 			location: place.value, description: text.value, resources: offered.filter(x => x.i.checked).map(x => x.r.id), replies: replies.checked, hidden: hidden.checked,
 			audience: { all: who.value === 'all', persons: [...persons], statuses: statuses.filter(b => b.i.checked).map(b => b.k), roles: roles.filter(b => b.i.checked).map(b => b.k) },
 		});
-		let asked = 0;
-		const checkTaken = async () => {
-			const mine = ++asked, date = collect();
-			if (!date.resources.length || !date.start_date) { taken.replaceChildren(); return; }
-			const list = await post('/calendar-check', { id: id || null, date }).catch(() => null);
-			if (mine !== asked || !list) return;
-			taken.replaceChildren(...(list.length ? [h('div', { class: 'lr-warn' }, h('strong', {}, _t('Already taken:')), ...list.slice(0, 5).map(c => h('div', {}, c.resources.join(', ') + ' · ' + short(c.start) + ' · ' + timeText(c) + (c.title ? ' · ' + c.title : ''))), list.length > 5 ? h('div', {}, _n('and %n more', 'and %n more', list.length - 5)) : null)]
-				: [h('p', { class: 'lr-ok' }, _t('Free at this time.'))]));
-		};
+		const clashes = clashChecker(api, () => { const date = collect(); return date.start_date ? { id: id || null, date } : null; });
 		day.addEventListener('change', drawFreq);
 		freq.addEventListener('change', drawFreq);
-		for (const el of [day, endDay, from, to, freq, until, ...offered.map(x => x.i)]) el.addEventListener('change', checkTaken);
+		for (const el of [day, endDay, from, to, freq, until, ...offered.map(x => x.i), ...statuses.map(b => b.i), ...roles.map(b => b.i)]) el.addEventListener('change', clashes.run);
 
 		const resourceField = offered.length ? h('div', { class: 'lr-f col-12' }, h('label', { class: 'lr-flabel' }, _t('Rooms and cars')),
-			h('div', { class: 'lr-targets-row' }, ...offered.map(x => checkField(x.r.name, x.i))), taken) : null;
+			h('div', { class: 'lr-targets-row' }, ...offered.map(x => checkField(x.r.name, x.i)))) : null;
 		const save = guard(async () => {
 			const r = await saveAsking((force) => send(id ? 'PUT' : 'POST', '/calendar' + (id ? '/' + id : ''), { date: collect(), force, notify: notify.checked }));
 			told(_t('Saved.'), r);
@@ -340,13 +365,15 @@ function pages({ api, view, go, ME }) {
 			meeting ? null : resourceField,
 			field(_t('Day'), day, 4), field(_t('From (empty: all day)'), from, 4), field(_t('To'), to, 4),
 			field(_t('Repetition'), freq, 6), untilField, endField,
+			meeting ? null : clashes.box,
 			meeting ? field(_t('Place'), place, 12) : null,
 			meeting ? resourceField : null,
+			meeting ? clashes.box : null,
 			meeting ? h('div', { class: 'lr-f col-12' }, h('label', { class: 'lr-flabel' }, _t('Invited')), who, some,
 				checkField(_t('Ask who can come'), replies), checkField(_t('Only visible to those invited'), hidden), checkField(id ? _t('Tell everybody invited about the change now') : _t('Tell everybody invited now'), notify)) : null,
 			field(_t('Notes'), text, 12)),
 		formActions(btn(_t('Save'), save), btn(_t('Cancel'), () => (id ? go(url(o)) : go('#/termine')), 'quiet')));
-		checkTaken();
+		clashes.run();
 	}
 
 	async function datePage(id, day) {
@@ -361,14 +388,16 @@ function pages({ api, view, go, ME }) {
 			const newDay = h('input', { type: 'date', value: o.start }), from = h('input', { type: 'time', value: o.start_time || '' }), to = h('input', { type: 'time', value: o.end_time || '' });
 			const place = h('input', { type: 'text', maxlength: 255, value: o.location || '' });
 			const notify = h('input', { type: 'checkbox', checked: o.kind === 'meeting' });
+			const change = () => (cancel ? { cancelled: true, note: note.value } : { new_day: newDay.value, start_time: from.value, end_time: to.value, location: place.value, note: note.value });
+			const clashes = clashChecker(api, () => (newDay.value ? { id, day: o.day, change: change() } : null));
+			if (!cancel) { for (const el of [newDay, from, to]) el.addEventListener('change', clashes.run); clashes.run(); }
 			const title = cancel ? _t('Cancel this date') : _t('Change only this day');
 			dialog(title, h('div', { class: 'lr-formgrid' }, h('p', { class: 'lr-f col-12' }, short(o.start) + ' · ' + o.title),
-				...(cancel ? [] : [field(_t('Day'), newDay, 4), field(_t('From'), from, 4), field(_t('To'), to, 4), field(_t('Place'), place, 12)]),
+				...(cancel ? [] : [field(_t('Day'), newDay, 4), field(_t('From'), from, 4), field(_t('To'), to, 4), clashes.box, field(_t('Place'), place, 12)]),
 				field(_t('Note (optional)'), note, 12),
 				o.kind === 'meeting' ? h('div', { class: 'lr-f col-12' }, checkField(_t('Tell everybody invited now'), notify)) : null),
 			(close) => [btn(title, guard(async () => {
-				const change = cancel ? { cancelled: true, note: note.value } : { new_day: newDay.value, start_time: from.value, end_time: to.value, location: place.value, note: note.value };
-				const r = await saveAsking((force) => send('PUT', path, { change, force, notify: o.kind === 'meeting' && notify.checked }));
+				const r = await saveAsking((force) => send('PUT', path, { change: change(), force, notify: o.kind === 'meeting' && notify.checked }));
 				told(_t('Saved.'), r); close(); o = r.date; draw();
 			})), btn(_t('Close'), close, 'quiet')]);
 		};
@@ -410,6 +439,7 @@ function pages({ api, view, go, ME }) {
 				o.can_edit && !o.cancelled ? btn(series ? _t('Change only this day') : _t('Edit'), () => (series ? changeDialog(false) : go('#/termine/' + id + '/bearbeiten')), 'secondary') : null,
 				menu.length ? menuButton(_t('More'), menu) : null].filter(Boolean) }),
 			o.cancelled ? h('p', { class: 'lr-warn' }, h('strong', {}, _t('This date is cancelled.')), o.note ? ' ' + o.note : '') : o.changed ? h('p', { class: 'lr-warn' }, _t('Something is different this time.'), o.note ? ' ' + o.note : '') : null,
+			clashBox(_t('Already taken:'), o.clashes.filter(c => c.resources.length), 0), clashBox(_t('At the same time:'), o.clashes.filter(c => !c.resources.length), 0),
 			h('dl', { class: 'lr-facts' }, ...facts.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
 			canAnswer(o) ? h('section', {}, h('h2', {}, _t('Can you come?')), h('div', { class: 'lr-search' }, answerButtons(o, guard(async (a) => { o = await sendAnswer(api, o, a, { comment: comment.value }); draw(); })),
 				comment, o.answer ? btn(_t('Save comment'), guard(async () => { o = await sendAnswer(api, o, o.answer, { comment: comment.value }); toast(_t('Saved'), false); draw(); }), 'quiet') : null)) : null,
