@@ -437,7 +437,6 @@
         "Filter": "Filter",
         "All tasks": "Alle Aufgaben",
         "People missing": "Es fehlen Leute",
-        "Show explanations": "Erklärungen anzeigen",
         "Every task has enough people.": "Alle Aufgaben sind besetzt.",
         "By task": "Nach Aufgabe",
         "By person": "Nach Person",
@@ -537,7 +536,11 @@
         "_%n folder is ready_::_%n folders are ready_": [
             "%n Ordner ist bereit",
             "%n Ordner sind bereit"
-        ]
+        ],
+        "a lot of time": "viel Zeit",
+        "some time": "mittel",
+        "little time": "wenig Zeit",
+        "Show details": "Details anzeigen"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

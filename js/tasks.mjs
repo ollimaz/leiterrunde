@@ -15,6 +15,7 @@ const { h, toast, lrPageHeader, field, checkField, formActions, emptyState, menu
 const { t: _t, n: _n } = UI.l10n('leiterrunde');
 
 const EFFORT = { A: _t('A · a lot of time'), B: _t('B · some time'), C: _t('C · little time') };
+const EFFORT_SHORT = { A: _t('a lot of time'), B: _t('some time'), C: _t('little time') };
 const full = (p) => p.first_name + ' ' + p.last_name;
 const byId = (list, id) => list.tasks.find(t => t.id === id);
 
@@ -99,9 +100,17 @@ export function parseTable(text) {
 	return { title, rows };
 }
 
+/** How many of the three bars are filled. */
+export const bars = (effort) => ({ A: 3, B: 2, C: 1 })[effort] ?? 0;
+
 /* ---------- small parts ---------- */
 
-const effortBadge = (t) => (t.effort ? h('span', { class: 'lr-pill', title: _t('Time needed') }, EFFORT[t.effort]) : null);
+/** Rising bars like the reception of a phone: the more, the more time a task takes. */
+const effortBars = (effort) => (bars(effort) ? h('span', { class: 'lr-effort', role: 'img', title: _t('Time needed') + ': ' + EFFORT_SHORT[effort], 'aria-label': _t('Time needed') + ': ' + EFFORT_SHORT[effort] },
+	...[1, 2, 3].map(i => h('span', { class: i <= bars(effort) ? 'on' : '' }))) : null);
+
+/** What the bars mean, for screens without a mouse and for paper. */
+const effortLegend = () => h('p', { class: 'lr-effort-legend lr-small lr-muted' }, _t('Time needed') + ':', ...['C', 'B', 'A'].map(k => h('span', {}, effortBars(k), ' ', EFFORT_SHORT[k])));
 
 function countBadge(t) {
 	const want = range(t.min, t.max);
@@ -219,21 +228,23 @@ function pages({ api, view, go, ME }) {
 			for (const g of grouped(list)) {
 				const visible = g.tasks.map(t => [++nr, t]).filter(([, t]) => shown(t));
 				if (!visible.length) continue;
-				if (g.label) rows.push(h('tr', { class: 'lr-task-section' }, h('td', { colspan: 5 }, g.label, needed(g.tasks) ? h('span', { class: 'lr-muted' }, ' · ' + _t('{n} people', { n: needed(g.tasks) })) : null)));
+				if (g.label) rows.push(h('tr', { class: 'lr-task-section' }, h('td', { colspan: st.desc ? 5 : 2 }, g.label, st.desc && needed(g.tasks) ? h('span', { class: 'lr-muted' }, ' · ' + _t('{n} people', { n: needed(g.tasks) })) : null)));
 				for (const [n, t] of visible) {
 					rows.push(h('tr', {},
-						h('td', { class: 'num lr-muted' }, n),
-						h('td', { class: 'lr-task-what' }, h('strong', {}, t.title), folderLink(t), st.desc ? description(t) : null),
-						h('td', {}, effortBadge(t)),
+						st.desc ? h('td', { class: 'num lr-muted' }, n) : null,
+						h('td', { class: 'lr-task-what' }, h('strong', {}, t.title), ...(st.desc ? [folderLink(t), description(t)] : [])),
+						st.desc ? h('td', {}, effortBars(t.effort)) : null,
 						h('td', { class: 'lr-task-who' }, t.people.length ? h('div', { class: 'lr-task-names' }, ...names(t, me)) : h('span', { class: 'lr-muted' }, _t('open')),
 							manage ? h('button', { type: 'button', class: 'lr-btn quiet lr-btn-sm lr-no-print', 'aria-label': _t('Assign') + ': ' + t.title, onclick: () => assignDialog(t) }, _t('Assign')) : null),
-						h('td', { class: 'num' }, countBadge(t))));
+						st.desc ? h('td', { class: 'num' }, countBadge(t)) : null));
 				}
 			}
 			if (!rows.length) return emptyState(list.tasks.length ? _t('No task matches.') : _t('This list has no tasks yet.'));
-			return h('table', { class: 'lr-table lr-tasks' },
-				h('thead', {}, h('tr', {}, h('th', { class: 'num' }, _t('No.')), h('th', {}, _t('Task')), h('th', {}, _t('Time')), h('th', {}, _t('Responsible')), h('th', { class: 'num' }, _t('People')))),
-				h('tbody', {}, ...rows));
+			// Without explanations it is a plain overview: only the tasks and who does them.
+			return h('div', {}, st.desc && list.tasks.some(t => t.effort) ? effortLegend() : null, h('table', { class: 'lr-table lr-tasks' + (st.desc ? '' : ' lr-tasks-plain') },
+				h('thead', {}, st.desc ? h('tr', {}, h('th', { class: 'num' }, _t('No.')), h('th', {}, _t('Task')), h('th', {}, _t('Time')), h('th', {}, _t('Responsible')), h('th', { class: 'num' }, _t('People')))
+					: h('tr', {}, h('th', {}, _t('Task')), h('th', {}, _t('Responsible')))),
+				h('tbody', {}, ...rows)));
 		};
 
 		const personTable = () => {
@@ -252,7 +263,7 @@ function pages({ api, view, go, ME }) {
 				h('table', { class: 'lr-table lr-tasks' },
 					h('thead', {}, h('tr', {}, h('th', {}, _t('Person')), h('th', {}, _t('Tasks')), h('th', { class: 'num' }, _t('Count')))),
 					h('tbody', {}, ...rows.map(x => h('tr', {}, h('td', {}, h('strong', {}, full(x.p))),
-						h('td', {}, x.tasks.length ? x.tasks.map(t => t.title + (t.effort ? ' (' + t.effort + ')' : '')).join(', ') : h('span', { class: 'lr-badge warn' }, _t('no task'))),
+						h('td', {}, x.tasks.length ? h('div', { class: 'lr-task-load' }, ...x.tasks.map(t => h('span', {}, t.title, ' ', effortBars(t.effort)))) : h('span', { class: 'lr-badge warn' }, _t('no task'))),
 						h('td', { class: 'num' }, x.tasks.length))))));
 		};
 
@@ -263,7 +274,7 @@ function pages({ api, view, go, ME }) {
 		const filterSel = h('select', { 'aria-label': _t('Filter'), onchange: e => keep({ filter: e.target.value }) },
 			...[['', _t('All tasks')], ['open', _t('People missing')], ...(me === null ? [] : [['mine', _t('My tasks')]])].map(([v, l]) => h('option', { value: v, selected: st.filter === v }, l)));
 		const descCb = h('input', { type: 'checkbox', checked: st.desc, onchange: e => keep({ desc: e.target.checked }) });
-		const descBox = checkField(_t('Show explanations'), descCb);
+		const descBox = checkField(_t('Show details'), descCb);
 		filters.append(picker, search, filterSel, descBox);
 		const draw = () => {
 			const missing = list.tasks.filter(t => state(t) === 'open').length;
@@ -298,7 +309,7 @@ function pages({ api, view, go, ME }) {
 					h('div', { class: 'lr-pcard-actions' },
 						t.open ? (blocked ? h('span', { class: 'lr-muted lr-small' }, _t('Enough people')) : btn)
 							: h('span', { class: 'lr-muted lr-small' }, _t('The board assigns this task')),
-						effortBadge(t)));
+						t.effort ? h('span', { class: 'lr-small lr-muted lr-effort-text' }, effortBars(t.effort), ' ', EFFORT_SHORT[t.effort]) : null));
 			}))));
 	}
 
@@ -433,7 +444,7 @@ function pages({ api, view, go, ME }) {
 						arrow(-1, gi === 0 && i === 0, t.title, () => move(t, -1)), arrow(1, gi === groups.length - 1 && i === g.tasks.length - 1, t.title, () => move(t, 1)),
 						h('div', { class: 'lr-task-edit-what' }, h('strong', {}, t.title),
 							t.text_key ? h('code', { class: 'lr-small' }, ' {' + t.text_key + '}') : null,
-							h('div', { class: 'lr-small lr-muted' }, [t.effort ? EFFORT[t.effort] : null, range(t.min, t.max) ? _t('{n} people', { n: range(t.min, t.max) }) : null, t.group ? _t('Group: {group}', { group: t.group.display }) : null, t.open ? null : _t('The board assigns this task')].filter(Boolean).join(' · '), ' ', folderLink(t))),
+							h('div', { class: 'lr-small lr-muted' }, [t.effort ? EFFORT_SHORT[t.effort] : null, range(t.min, t.max) ? _t('{n} people', { n: range(t.min, t.max) }) : null, t.group ? _t('Group: {group}', { group: t.group.display }) : null, t.open ? null : _t('The board assigns this task')].filter(Boolean).join(' · '), ' ', folderLink(t))),
 						quiet(_t('Edit'), () => taskForm(list, t, opts, (l) => { list = l; draw(); }), 'secondary'),
 						quiet(_t('Delete'), guard(async () => {
 							if (!confirm(t.people.length ? _t('Delete "{title}"? The names of this task are then gone, too.', { title: t.title }) : _t('Delete "{title}"?', { title: t.title }))) return;

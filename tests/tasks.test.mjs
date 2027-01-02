@@ -9,7 +9,7 @@ const t = (s, p = {}) => s.replace(/\{(\w+)\}/g, (m, k) => p[k] ?? m);
 globalThis.window = { LeiterrundeUI: { l10n: () => ({ t, n: (one) => one }) } };
 // without the import of lr-common.mjs, which needs a browser
 const source = (await readFile(new URL('../js/tasks.mjs', import.meta.url), 'utf8')).replace(/^import .*$/m, '');
-const { parseTable, range, needed, state, grouped } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+const { parseTable, range, needed, state, grouped, bars } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 
 const TABLE = [
 	'Aufgabenliste Leiterrunde 2027\t\t\t\t\t',
@@ -48,4 +48,8 @@ test('numbers of people', () => {
 test('tasks without a section are not lost', () => {
 	const groups = grouped({ sections: [{ id: 's1', label: 'A' }], tasks: [{ section: 's1' }, { section: null }, { section: 'weg' }] });
 	assert.deepEqual(groups.map(g => g.tasks.length), [1, 2]);
+});
+
+test('more time means more bars', () => {
+	assert.deepEqual(['C', 'B', 'A', '', null].map(bars), [1, 2, 3, 0, 0]);
 });

@@ -2,6 +2,13 @@
 
 Was sich für euch ändert. Ältere Versionen: https://github.com/ollimaz/leiterrunde/releases
 
+## 0.0.19 – 2027-01-02
+
+### Geändert
+
+- **Zeitaufwand als Balken:** In der Aufgabenliste zeigen ansteigende Balken wie beim Handyempfang, wie viel Zeit eine Aufgabe braucht. Ein Balken heißt wenig, drei heißen viel.
+- **Kurze Ansicht:** Ohne „Details anzeigen“ stehen nur noch die Aufgaben und die Personen da, auch beim Drucken.
+
 ## 0.0.18 – 2027-01-01
 
 ### Neu

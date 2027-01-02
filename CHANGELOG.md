@@ -2,6 +2,13 @@
 
 What is new for the people using this app. Older versions: https://github.com/ollimaz/leiterrunde/releases
 
+## 0.0.19 – 2027-01-02
+
+### Changed
+
+- **Time needed as bars:** in the task list, rising bars like the reception of a phone show how much time a task takes. One bar means little, three mean a lot.
+- **Short view:** without "Show details", only the tasks and the people are left, also in print.
+
 ## 0.0.18 – 2027-01-01
 
 ### Added

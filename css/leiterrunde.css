@@ -441,6 +441,18 @@
 .lr .lr-tasks .lr-task-section td { background: var(--color-background-hover); font-weight: 600; font-size: 15px; }
 .lr .lr-tasks .lr-task-what { min-width: 220px; }
 .lr .lr-task-folder { margin-left: 8px; }
+.lr .lr-effort { display: inline-flex; align-items: flex-end; gap: 2px; height: 16px; vertical-align: -2px; }
+.lr .lr-effort > span { width: 5px; border-radius: 1px; background: var(--color-border-dark); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.lr .lr-effort > span.on { background: var(--color-primary-element); }
+.lr .lr-effort > :nth-child(1) { height: 6px; }
+.lr .lr-effort > :nth-child(2) { height: 11px; }
+.lr .lr-effort > :nth-child(3) { height: 16px; }
+.lr .lr-effort-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; }
+.lr .lr-effort-legend .lr-effort, .lr .lr-effort-text .lr-effort { margin-right: 3px; }
+.lr .lr-effort-text { white-space: nowrap; }
+.lr .lr-tasks-plain .lr-task-names { display: inline-flex; vertical-align: middle; }
+.lr .lr-tasks-plain .lr-task-who .lr-btn { margin: 0; }
+.lr .lr-task-load { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .lr .lr-task-desc { font-weight: 400; color: var(--color-text-maxcontrast); font-size: var(--font-size-small); line-height: 18px; white-space: pre-line; overflow-wrap: anywhere; max-width: 70ch; }
 .lr .lr-task-names { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .lr .lr-task-name { border-radius: var(--border-radius-pill); background: var(--color-background-dark); padding: 1px 10px; }
@@ -467,8 +479,8 @@
 .lr .lr-cards .lr-tasks tbody tr { display: block; }
 .lr .lr-cards .lr-tasks tbody tr.lr-task-section td { font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--color-main-text); padding: 8px 10px; }
 .lr .lr-cards .lr-tasks .lr-task-what { min-width: 0; }
-.lr .lr-cards .lr-tasks td.lr-task-what::before, .lr .lr-cards .lr-tasks td.lr-task-who::before, .lr .lr-cards .lr-tasks td:has(> .lr-pill)::before, .lr .lr-cards .lr-tasks td:has(> .lr-badge)::before { content: none; }
-.lr .lr-cards .lr-tasks td:has(> .lr-pill), .lr .lr-cards .lr-tasks td.num:has(> .lr-badge) { display: inline-block; margin-right: 8px; }
+.lr .lr-cards .lr-tasks td.lr-task-what::before, .lr .lr-cards .lr-tasks td.lr-task-who::before, .lr .lr-cards .lr-tasks td:has(> .lr-effort)::before, .lr .lr-cards .lr-tasks td:has(> .lr-badge)::before { content: none; }
+.lr .lr-cards .lr-tasks td:has(> .lr-effort), .lr .lr-cards .lr-tasks td.num:has(> .lr-badge) { display: inline-block; margin-right: 8px; }
 .lr .lr-cards .lr-tasks td.lr-muted.num { float: left; margin-right: 8px; }
 .lr .lr-cards .lr-tasks td:empty { display: none; }
 
